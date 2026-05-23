@@ -292,3 +292,46 @@ Copy the block below for each new entry:
 - Go does not auto-load `.env`; use shell export or IDE env injection.
 - Docker Compose `POSTGRES_*` vars are container-only and were not added to app env files.
 
+---
+
+### Implement LeagueService
+
+**Date/time:** 2026-05-23 (session — exact time TBD)
+
+**Full prompt:**
+> Implement LeagueService.
+>
+> Requirements:
+> - Use repository interfaces and simulator interface through dependency injection.
+> - Implement:
+>   - GetTable(ctx)
+>   - PlayNextWeek(ctx)
+>   - PlayAllRemainingWeeks(ctx)
+>   - ResetLeague(ctx) if interface exists
+> - PlayNextWeek should find the next unplayed week and simulate all matches in that week.
+> - PlayAllRemainingWeeks should play every remaining unplayed week in order.
+> - After each operation, standings must be recalculated from played matches.
+> - Keep calculation deterministic when seed is configured.
+> - Add unit tests with fake repositories and fake simulator.
+> - Do not add HTTP business logic.
+
+**Cursor output summary:**
+- Implemented `LeagueServiceImpl` in `internal/service/league_service.go` with DI for team/match/league repositories and `simulation.Simulator` plus base seed.
+- Mapped to existing interface: `Table`, `PlayNextWeek`, `PlayAll`, `Reset`, `State`.
+- `PlayNextWeek` finds earliest week with unplayed fixtures, simulates them in match ID order, persists results, syncs league state.
+- `PlayAll` loops `PlayNextWeek` until `ErrNoUnplayedWeeks`.
+- `Table` recalculates standings via `domain.CalculateStandings` on each call.
+- Deterministic per-match seeds: `baseSeed + matchID`.
+- Added `internal/service/errors.go` with `ErrNoUnplayedWeeks`.
+- Added table-driven-style unit tests with fake repos and simulator in `league_service_test.go`. HTTP handlers unchanged.
+
+**Files changed:**
+- `internal/service/league_service.go` (new)
+- `internal/service/league_service_test.go` (new)
+- `internal/service/errors.go` (new)
+
+**Manual follow-up notes:**
+- Wire `NewLeagueService` and a real `Simulator` implementation in `main.go` next.
+- Implement `MatchService` and `PredictionService` separately.
+- Consider mapping `ErrNoUnplayedWeeks` to HTTP 409 in handlers when wiring API.
+
