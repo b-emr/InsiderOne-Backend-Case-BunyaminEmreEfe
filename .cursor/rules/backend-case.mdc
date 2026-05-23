@@ -1,0 +1,14 @@
+---
+alwaysApply: true
+---
+Always follow AGENTS.md.
+
+This is a Go backend case project.
+
+Important:
+- Use interface-based design.
+- Use struct composition.
+- Keep business logic outside HTTP handlers.
+- Prefer deterministic, testable domain logic.
+- Add tests before or together with implementation.
+- Do not over-engineer.
