@@ -1,0 +1,87 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/domain"
+	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/repository"
+)
+
+// TeamServiceImpl loads team details using existing league and match services.
+type TeamServiceImpl struct {
+	teams   repository.TeamRepository
+	league  LeagueService
+	matches MatchService
+}
+
+// NewTeamService constructs a team service with injected dependencies.
+func NewTeamService(
+	teams repository.TeamRepository,
+	league LeagueService,
+	matches MatchService,
+) *TeamServiceImpl {
+	return &TeamServiceImpl{
+		teams:   teams,
+		league:  league,
+		matches: matches,
+	}
+}
+
+var _ TeamService = (*TeamServiceImpl)(nil)
+
+// GetDetails returns team fields, current standing, and all fixtures involving the team.
+func (s *TeamServiceImpl) GetDetails(ctx context.Context, teamID int64) (TeamDetails, error) {
+	if teamID <= 0 {
+		return TeamDetails{}, ErrInvalidTeamID
+	}
+
+	team, err := s.teams.GetByID(ctx, teamID)
+	if err != nil {
+		if errors.Is(err, repository.ErrNotFound) {
+			return TeamDetails{}, repository.ErrNotFound
+		}
+		return TeamDetails{}, fmt.Errorf("get team %d: %w", teamID, err)
+	}
+
+	table, err := s.league.Table(ctx)
+	if err != nil {
+		return TeamDetails{}, fmt.Errorf("league table: %w", err)
+	}
+
+	standing, ok := standingForTeam(table, teamID)
+	if !ok {
+		return TeamDetails{}, fmt.Errorf("standing for team %d not found", teamID)
+	}
+
+	matchList, err := s.matches.List(ctx)
+	if err != nil {
+		return TeamDetails{}, fmt.Errorf("list matches: %w", err)
+	}
+
+	return TeamDetails{
+		Team:     team,
+		Standing: standing,
+		Matches:  matchesForTeam(matchList, teamID),
+	}, nil
+}
+
+func standingForTeam(table []domain.Standing, teamID int64) (domain.Standing, bool) {
+	for _, row := range table {
+		if row.TeamID == teamID {
+			return row, true
+		}
+	}
+	return domain.Standing{}, false
+}
+
+func matchesForTeam(matches []domain.Match, teamID int64) []domain.Match {
+	out := make([]domain.Match, 0, len(matches))
+	for _, m := range matches {
+		if m.HomeTeamID == teamID || m.AwayTeamID == teamID {
+			out = append(out, m)
+		}
+	}
+	return out
+}

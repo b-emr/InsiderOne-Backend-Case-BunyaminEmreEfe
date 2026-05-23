@@ -90,6 +90,17 @@ Base URL: `http://localhost:8080`
 | GET | `/api/v1/weeks/{week}/matches` | Matches for a week |
 | PUT | `/api/v1/matches/{id}` | Edit a match result (recalculates standings) |
 | GET | `/api/v1/predictions` | Championship probabilities (after week 4 complete) |
+| GET | `/api/v1/teams/{id}` | Team profile, current standing, and all fixtures for that team |
+
+### Team detail
+
+`GET /api/v1/teams/{id}` returns:
+
+- Team fields from the database (`id`, `name`, `attack`, `defense`)
+- Current calculated standing (same rules as the league table)
+- All matches involving the team (played and scheduled)
+
+Standings in `GET /api/v1/league/state` and `GET /api/v1/league/table` include `team_id` on each row for UI navigation.
 
 ## Sample `curl` commands
 
@@ -120,6 +131,9 @@ curl "$BASE_URL/api/v1/matches"
 
 # Predictions (available after week 4 has been played: current_week >= 4)
 curl "$BASE_URL/api/v1/predictions"
+
+# Team detail (profile + standing + fixtures)
+curl "$BASE_URL/api/v1/teams/1"
 ```
 
 Typical API flow: `POST /league/reset` → `play-next-week` (repeat up to 6 times) or `play-all` → `GET /league/table` → after week 4 is played, `GET /predictions` returns title percentages.
@@ -145,7 +159,7 @@ Layered design with constructor-based dependency injection from `cmd/api/main.go
 |-------|---------|----------------|
 | **Domain** | `internal/domain` | Models, standings calculation, pure business rules |
 | **Repository** | `internal/repository`, `internal/repository/postgres` | Persistence interfaces and PostgreSQL implementations |
-| **Service** | `internal/service` | League, match, prediction, and UI aggregate orchestration |
+| **Service** | `internal/service` | League, match, prediction, team, and UI aggregate orchestration |
 | **Simulation** | `internal/simulation` | Strength-based, seeded match outcome generator |
 | **HTTP** | `internal/http`, `internal/http/v1`, `internal/http/handler` | Router, routes, thin handlers (no business logic) |
 

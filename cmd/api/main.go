@@ -44,8 +44,9 @@ func main() {
 	predictionSvc := service.NewPredictionService(teamRepo, matchRepo, leagueRepo, sim, 0, cfg.SimSeed)
 
 	leagueUISvc := service.NewLeagueUIComposer(leagueSvc, matchSvc, predictionSvc)
+	teamSvc := service.NewTeamService(teamRepo, leagueSvc, matchSvc)
 
-	h := handler.NewHandlers(leagueSvc, matchSvc, predictionSvc, leagueUISvc)
+	h := handler.NewHandlers(leagueSvc, matchSvc, predictionSvc, leagueUISvc, teamSvc)
 	router := httpapi.NewRouter(h)
 
 	srv := &http.Server{

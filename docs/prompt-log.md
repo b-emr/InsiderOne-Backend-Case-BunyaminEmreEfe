@@ -1118,3 +1118,39 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Run `make migrate` then `POST /api/v1/league/reset` on existing DBs to apply week-0 state and valid 6-week fixtures.
 - All unit tests pass: `go test ./...`
+
+---
+
+## Prompt 30 — Team detail endpoint for the UI
+
+**User prompt:**
+> Implement team detail endpoint for the UI.
+>
+> Requirements:
+> - GET /api/v1/teams/{id}
+> - Response: team table fields, current standing, all team matches
+> - Reuse existing services; no duplicate standing logic
+> - GetTeamByID / ListMatchesByTeamID if needed; GetTeamDetails service method
+> - Validate team ID; 404 for missing team; thin handler
+> - Standings rows include team_id for UI clicks
+> - Tests, README, prompt-log
+
+**Cursor output summary:**
+- Added `TeamService.GetDetails`: loads team via existing `TeamRepository.GetByID`, standing via `LeagueService.Table`, matches filtered from `MatchService.List` (no new repository methods).
+- Added thin `TeamHandler.GetByID` with 400/404 handling; route registered in `v1/routes.go`.
+- Added `TeamDetailResponse` DTO with `id`, `name`, `attack`, `defense`, `standing`, `matches`.
+- Added `json:"team_id"` on `domain.Standing.TeamID` so `/league/state` standings expose `team_id` without breaking existing PascalCase UI fields.
+- Service and handler tests for success, missing team, and invalid ID.
+
+**Files changed:**
+- `internal/domain/standing.go`
+- `internal/service/team.go`, `team_service.go`, `team_service_test.go`, `errors.go`
+- `internal/http/handler/team.go`, `team_test.go`, `handler.go`
+- `internal/http/response/team_detail.go`, `team_detail_test.go`
+- `internal/http/v1/routes.go`
+- `cmd/api/main.go`
+- `internal/service/league_service_test.go` (test team strengths)
+- `README.md`, `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- UI can call `GET /api/v1/teams/{id}` when a standings row is clicked; use `team_id` from `/league/state`.

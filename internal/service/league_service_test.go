@@ -16,10 +16,10 @@ type fakeTeamRepo struct {
 
 func testTeams() []domain.Team {
 	return []domain.Team{
-		{ID: 1, Name: "Arsenal"},
-		{ID: 2, Name: "Chelsea"},
-		{ID: 3, Name: "Liverpool"},
-		{ID: 4, Name: "Manchester City"},
+		{ID: 1, Name: "Arsenal", Strength: domain.TeamStrength{Attack: 1.10, Defense: 0.95}},
+		{ID: 2, Name: "Chelsea", Strength: domain.TeamStrength{Attack: 1.00, Defense: 1.00}},
+		{ID: 3, Name: "Liverpool", Strength: domain.TeamStrength{Attack: 1.05, Defense: 1.00}},
+		{ID: 4, Name: "Manchester City", Strength: domain.TeamStrength{Attack: 1.15, Defense: 0.90}},
 	}
 }
 
