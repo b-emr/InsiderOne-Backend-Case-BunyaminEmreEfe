@@ -414,3 +414,45 @@ Copy the block below for each new entry:
 - Wire `NewStrengthSimulator()` into `LeagueService` via `main.go`.
 - Tune `GoalScale` / `HomeAdvantage` if simulation feels too high- or low-scoring.
 
+---
+
+### PredictionService (Monte Carlo)
+
+**Date/time:** 2026-05-23 (session — exact time TBD)
+
+**Full prompt:**
+> Implement PredictionService using Monte Carlo simulation.
+>
+> Requirements:
+> - Predictions are available only after week 4.
+> - Use current standings and remaining unplayed fixtures.
+> - Run configurable number of simulations, default 10000.
+> - Use team strength based simulator.
+> - Return championship probability percentages per team.
+> - Probabilities must sum approximately to 100.
+> - Support deterministic seed for tests.
+> - Add unit tests:
+>   - returns error before week 4
+>   - probabilities sum to 100
+>   - stronger/currently leading teams tend to have higher probability
+> - Do not persist predictions unless existing architecture already supports it cleanly.
+> - Add this prompt to docs/prompt-log
+
+**Cursor output summary:**
+- Implemented `PredictionServiceImpl` in `internal/service/prediction_service.go` with DI for team/match/league repos and `simulation.Simulator`; `NewPredictionService(..., iterations, seed)` defaults iterations to 10000.
+- Gated on `league.CompletedWeeks >= 4` via `ErrPredictionsNotAvailable`.
+- Monte Carlo: each iteration copies matches, simulates remaining fixtures with `StrengthSimulator` and seeds `baseSeed + iteration*1e6 + matchID`, counts first-place by `CalculateStandings` tie-breakers; percentages rounded to sum exactly 100 (remainder on first sorted row).
+- No persistence added.
+- Tests: before week 4 error, sum ~100, leader vs weak team, deterministic repeat runs.
+- Added `ErrPredictionsNotAvailable` in `internal/service/errors.go`.
+
+**Files changed:**
+- `internal/service/prediction_service.go` (new)
+- `internal/service/prediction_service_test.go` (new)
+- `internal/service/errors.go`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Wire `NewPredictionService` in `main.go` with shared simulator and seed from config when exposing `/predictions`.
+- Consider exposing iteration count via env only if product asks (not added to avoid new config).
+
