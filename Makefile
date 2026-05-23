@@ -34,3 +34,4 @@ migrate:
 	@test -n "$$DATABASE_URL" || (echo "DATABASE_URL is required" && exit 1)
 	psql "$$DATABASE_URL" -f migrations/000001_init.up.sql
 	psql "$$DATABASE_URL" -f migrations/000002_seed_fixtures.up.sql
+	psql "$$DATABASE_URL" -f migrations/000003_six_week_league.up.sql

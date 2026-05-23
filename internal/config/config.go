@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strconv"
 )
 
 // Config holds runtime settings loaded from the environment.
@@ -17,9 +18,21 @@ func Load() (Config, error) {
 	cfg := Config{
 		HTTPAddr:    envOrDefault("HTTP_ADDR", ":8080"),
 		DatabaseURL: envOrDefault("DATABASE_URL", "postgres://league:league@localhost:5433/league?sslmode=disable"),
-		SimSeed:     42,
+		SimSeed:     envInt64OrDefault("SIMULATION_SEED", 42),
 	}
 	return cfg, nil
+}
+
+func envInt64OrDefault(key string, fallback int64) int64 {
+	v := os.Getenv(key)
+	if v == "" {
+		return fallback
+	}
+	n, err := strconv.ParseInt(v, 10, 64)
+	if err != nil {
+		return fallback
+	}
+	return n
 }
 
 func envOrDefault(key, fallback string) string {

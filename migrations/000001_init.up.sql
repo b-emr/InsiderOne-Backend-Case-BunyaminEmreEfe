@@ -1,4 +1,4 @@
--- Initial schema draft for 4-team league simulation (4 weeks, 3 matches per week).
+-- Initial schema for 4-team league simulation (6 weeks, 2 matches per week).
 
 CREATE TABLE teams (
     id          BIGSERIAL PRIMARY KEY,
@@ -12,7 +12,7 @@ CREATE TYPE match_status AS ENUM ('scheduled', 'played');
 
 CREATE TABLE matches (
     id            BIGSERIAL PRIMARY KEY,
-    week          INT         NOT NULL CHECK (week BETWEEN 1 AND 4),
+    week          INT         NOT NULL CHECK (week BETWEEN 1 AND 6),
     home_team_id  BIGINT      NOT NULL REFERENCES teams (id),
     away_team_id  BIGINT      NOT NULL REFERENCES teams (id),
     home_goals    INT,
@@ -31,8 +31,8 @@ CREATE UNIQUE INDEX matches_week_home_away_uq ON matches (week, home_team_id, aw
 
 CREATE TABLE league_state (
     id               SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
-    current_week     INT         NOT NULL DEFAULT 1 CHECK (current_week BETWEEN 1 AND 5),
-    completed_weeks  INT         NOT NULL DEFAULT 0 CHECK (completed_weeks BETWEEN 0 AND 4),
+    current_week     INT         NOT NULL DEFAULT 1 CHECK (current_week BETWEEN 1 AND 7),
+    completed_weeks  INT         NOT NULL DEFAULT 0 CHECK (completed_weeks BETWEEN 0 AND 6),
     is_complete      BOOLEAN     NOT NULL DEFAULT FALSE,
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

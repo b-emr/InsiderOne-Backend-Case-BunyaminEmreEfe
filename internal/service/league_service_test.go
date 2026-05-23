@@ -83,7 +83,8 @@ func (f *fakeMatchRepo) ResetAll(context.Context) error {
 }
 
 type fakeLeagueRepo struct {
-	state domain.LeagueState
+	state     domain.LeagueState
+	replaceFn func(teams []domain.Team, seed int64) error
 }
 
 func (f *fakeLeagueRepo) GetState(context.Context) (domain.LeagueState, error) {
@@ -95,7 +96,14 @@ func (f *fakeLeagueRepo) SaveState(_ context.Context, state domain.LeagueState) 
 	return nil
 }
 
-func (f *fakeLeagueRepo) SeedFixtures(context.Context, []domain.Team) error {
+func (f *fakeLeagueRepo) SeedFixtures(context.Context, []domain.Team, int64) error {
+	return nil
+}
+
+func (f *fakeLeagueRepo) ReplaceFixtures(_ context.Context, teams []domain.Team, seed int64) error {
+	if f.replaceFn != nil {
+		return f.replaceFn(teams, seed)
+	}
 	return nil
 }
 
@@ -253,14 +261,25 @@ func TestLeagueService_Reset(t *testing.T) {
 		{ID: 1, Week: 1, HomeTeamID: 1, AwayTeamID: 2, HomeGoals: &hg, AwayGoals: &ag, Status: domain.MatchStatusPlayed},
 	}
 	matchRepo := &fakeMatchRepo{matches: matches}
-	leagueRepo := &fakeLeagueRepo{state: domain.LeagueState{CurrentWeek: 3, CompletedWeeks: 2, IsComplete: false}}
+	leagueRepo := &fakeLeagueRepo{
+		state: domain.LeagueState{CurrentWeek: 3, CompletedWeeks: 2, IsComplete: false},
+		replaceFn: func(_ []domain.Team, seed int64) error {
+			if seed != 99 {
+				t.Fatalf("expected seed 99, got %d", seed)
+			}
+			matchRepo.matches = []domain.Match{
+				{ID: 1, Week: 1, HomeTeamID: 1, AwayTeamID: 2, Status: domain.MatchStatusScheduled},
+			}
+			return nil
+		},
+	}
 
 	svc := NewLeagueService(
-		&fakeTeamRepo{teams: []domain.Team{{ID: 1}, {ID: 2}}},
+		&fakeTeamRepo{teams: []domain.Team{{ID: 1}, {ID: 2}, {ID: 3}, {ID: 4}}},
 		matchRepo,
 		leagueRepo,
 		&fakeSimulator{},
-		1,
+		99,
 	)
 
 	if err := svc.Reset(context.Background()); err != nil {

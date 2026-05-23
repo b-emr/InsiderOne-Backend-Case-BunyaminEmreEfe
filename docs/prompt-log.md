@@ -952,3 +952,67 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - No application code changes; documentation only.
 
+---
+
+## Prompt 26 — Six-week fixture schedule rules
+
+**User prompt:**
+> Update the fixture generation and league schedule rules.
+>
+> New requirements:
+> - The league has exactly 4 teams.
+> - Each week must contain exactly 2 matches.
+> - Each team must play exactly 1 match per week.
+> - The league must last exactly 6 weeks.
+> - Each pair of teams must play each other exactly 2 times total.
+> - The first week should be generated with a random valid pairing.
+> - From week 2 onward, teams that played each other in the previous week must not play each other again in the immediately following week.
+> - After all teams have played each other twice, the league is finished.
+> - For 4 teams, the final fixture list must contain exactly 12 matches total.
+>
+> Implementation guidance:
+> - Prefer a deterministic round-robin style schedule generator with seed support.
+> - Preserve deterministic behavior when SIMULATION_SEED is set.
+> - Do not allow duplicate same-pair matches more than twice.
+> - Do not create 3 matches per week anymore.
+> - Update migrations/seed data if fixtures are currently seeded in SQL.
+> - If fixtures are generated in Go code, update that logic instead.
+> - Make sure reset league regenerates or restores this valid 6-week fixture schedule.
+> - Update tests or add new tests for schedule invariants.
+> - Do not change UI yet.
+> - Update docs/prompt-log.md with this prompt, output summary, changed files, and notes.
+
+**Cursor output summary:**
+- Updated domain constants to 6 weeks, 2 matches per week, 12 total matches.
+- Added `domain.GenerateSchedule` / `ValidateSchedule` with seeded week-1 pairing and backtracking for weeks 2–6 (no consecutive rematches, each pair exactly twice).
+- Moved fixture seeding to Go: `LeagueRepository.ReplaceFixtures` deletes and inserts generated fixtures; `Reset` regenerates schedule using `SIMULATION_SEED` (via `config.Load`).
+- Removed SQL fixture inserts from `000002`; updated `000001` constraints and added `000003_six_week_league` migration for existing databases.
+- Adjusted prediction availability to `completed_weeks >= 6`; updated service/UI tests.
+
+**Files changed:**
+- `internal/domain/league.go`
+- `internal/domain/schedule.go` (new)
+- `internal/domain/schedule_test.go` (new)
+- `internal/repository/league.go`
+- `internal/repository/postgres/league.go`
+- `internal/service/league_service.go`
+- `internal/service/league_service_test.go`
+- `internal/service/league_service_schedule_test.go` (new)
+- `internal/service/league_ui_service_test.go`
+- `internal/service/prediction_service_test.go`
+- `internal/service/errors.go`
+- `internal/http/response/league_state.go`
+- `internal/config/config.go`
+- `migrations/000001_init.up.sql`
+- `migrations/000002_seed_fixtures.up.sql`
+- `migrations/000003_six_week_league.up.sql` (new)
+- `migrations/000003_six_week_league.down.sql` (new)
+- `Makefile`
+- `.env.example`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- After `make migrate`, run `POST /api/v1/league/reset` to generate the 6-week schedule (no SQL seed rows).
+- Existing databases with the old 4-week fixture layout should reset the league to replace fixtures.
+- Static UI still references week 4 for predictions copy; not changed per request.
+

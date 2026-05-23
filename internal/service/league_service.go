@@ -38,20 +38,17 @@ func NewLeagueService(
 
 var _ LeagueService = (*LeagueServiceImpl)(nil)
 
-// Reset clears results, league progress, and ensures fixtures exist.
+// Reset regenerates the 6-week fixture schedule and clears league progress.
 func (s *LeagueServiceImpl) Reset(ctx context.Context) error {
-	if err := s.matches.ResetAll(ctx); err != nil {
-		return fmt.Errorf("reset matches: %w", err)
+	teamList, err := s.teams.List(ctx)
+	if err != nil {
+		return fmt.Errorf("list teams for fixtures: %w", err)
+	}
+	if err := s.league.ReplaceFixtures(ctx, teamList, s.seed); err != nil {
+		return fmt.Errorf("replace fixtures: %w", err)
 	}
 	if err := s.league.ResetLeagueState(ctx); err != nil {
 		return fmt.Errorf("reset league state: %w", err)
-	}
-	teamList, err := s.teams.List(ctx)
-	if err != nil {
-		return fmt.Errorf("list teams for seed: %w", err)
-	}
-	if err := s.league.SeedFixtures(ctx, teamList); err != nil {
-		return fmt.Errorf("seed fixtures: %w", err)
 	}
 	return nil
 }

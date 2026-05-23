@@ -53,7 +53,7 @@ func (s *stubPredictionService) Championship(context.Context) ([]domain.Champion
 	return s.predictions, nil
 }
 
-func TestLeagueUIComposer_BeforeWeek4(t *testing.T) {
+func TestLeagueUIComposer_BeforeWeek6(t *testing.T) {
 	composer := NewLeagueUIComposer(
 		&stubLeagueService{
 			state: domain.LeagueState{CurrentWeek: 3, CompletedWeeks: 2, IsComplete: false},
@@ -72,7 +72,7 @@ func TestLeagueUIComposer_BeforeWeek4(t *testing.T) {
 		t.Fatalf("AggregateState: %v", err)
 	}
 	if agg.PredictionsAvailable {
-		t.Fatal("predictions should not be available before week 4")
+		t.Fatal("predictions should not be available before week 6")
 	}
 	if len(agg.Predictions) != 0 {
 		t.Fatalf("expected empty predictions, got %d", len(agg.Predictions))
@@ -85,20 +85,20 @@ func TestLeagueUIComposer_BeforeWeek4(t *testing.T) {
 	}
 }
 
-func TestLeagueUIComposer_PredictionsAfterWeek4(t *testing.T) {
+func TestLeagueUIComposer_PredictionsAfterWeek6(t *testing.T) {
 	preds := []domain.ChampionshipPrediction{
 		{TeamID: 1, TeamName: "Arsenal", Percentage: 60},
 		{TeamID: 2, TeamName: "Chelsea", Percentage: 40},
 	}
 	composer := NewLeagueUIComposer(
 		&stubLeagueService{
-			state: domain.LeagueState{CurrentWeek: 5, CompletedWeeks: 4, IsComplete: false},
+			state: domain.LeagueState{CurrentWeek: 7, CompletedWeeks: 6, IsComplete: false},
 			standings: []domain.Standing{
 				{TeamID: 1, TeamName: "Arsenal", Rank: 1},
 			},
 		},
 		&stubMatchService{byWeek: map[int][]domain.Match{
-			4: {{ID: 2, Week: 4}},
+			6: {{ID: 2, Week: 6}},
 		}},
 		&stubPredictionService{predictions: preds},
 	)
@@ -118,14 +118,14 @@ func TestLeagueUIComposer_PredictionsAfterWeek4(t *testing.T) {
 func TestLeagueUIComposer_FinishedWithChampion(t *testing.T) {
 	composer := NewLeagueUIComposer(
 		&stubLeagueService{
-			state: domain.LeagueState{CurrentWeek: 5, CompletedWeeks: 4, IsComplete: true},
+			state: domain.LeagueState{CurrentWeek: 7, CompletedWeeks: 6, IsComplete: true},
 			standings: []domain.Standing{
 				{TeamID: 1, TeamName: "Arsenal", Rank: 1, Points: 12},
 				{TeamID: 2, TeamName: "Chelsea", Rank: 2, Points: 9},
 			},
 		},
 		&stubMatchService{byWeek: map[int][]domain.Match{
-			4: {{ID: 3, Week: 4}},
+			6: {{ID: 3, Week: 6}},
 		}},
 		&stubPredictionService{
 			predictions: []domain.ChampionshipPrediction{
@@ -144,18 +144,18 @@ func TestLeagueUIComposer_FinishedWithChampion(t *testing.T) {
 	if agg.Champion == nil || agg.Champion.TeamName != "Arsenal" {
 		t.Fatalf("champion: %+v", agg.Champion)
 	}
-	if len(agg.CurrentWeekMatches) != 1 || agg.CurrentWeekMatches[0].Week != 4 {
-		t.Fatalf("finished league should show week 4 matches, got %+v", agg.CurrentWeekMatches)
+	if len(agg.CurrentWeekMatches) != 1 || agg.CurrentWeekMatches[0].Week != 6 {
+		t.Fatalf("finished league should show week 6 matches, got %+v", agg.CurrentWeekMatches)
 	}
 }
 
 func TestLeagueUIComposer_PredictionServiceError(t *testing.T) {
 	composer := NewLeagueUIComposer(
 		&stubLeagueService{
-			state:     domain.LeagueState{CurrentWeek: 5, CompletedWeeks: 4},
+			state:     domain.LeagueState{CurrentWeek: 7, CompletedWeeks: 6},
 			standings: []domain.Standing{{TeamID: 1, TeamName: "A", Rank: 1}},
 		},
-		&stubMatchService{byWeek: map[int][]domain.Match{4: {}}},
+		&stubMatchService{byWeek: map[int][]domain.Match{6: {}}},
 		&stubPredictionService{err: errors.New("simulation failed")},
 	)
 

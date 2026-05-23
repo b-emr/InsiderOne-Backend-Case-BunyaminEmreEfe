@@ -44,28 +44,11 @@ WHERE id = 1`
 
 const countMatchesSQL = `SELECT COUNT(*) FROM matches`
 
+const deleteMatchesSQL = `DELETE FROM matches`
+
 const insertMatchSQL = `
 INSERT INTO matches (week, home_team_id, away_team_id)
 VALUES ($1, $2, $3)`
-
-// fixture pairs: home and away team names per week (double round-robin, 12 matches).
-var defaultFixtures = []struct {
-	week       int
-	home, away string
-}{
-	{1, "Arsenal", "Chelsea"},
-	{1, "Liverpool", "Manchester City"},
-	{1, "Arsenal", "Liverpool"},
-	{2, "Manchester City", "Chelsea"},
-	{2, "Arsenal", "Manchester City"},
-	{2, "Chelsea", "Liverpool"},
-	{3, "Liverpool", "Arsenal"},
-	{3, "Manchester City", "Arsenal"},
-	{3, "Manchester City", "Liverpool"},
-	{4, "Chelsea", "Arsenal"},
-	{4, "Manchester City", "Chelsea"},
-	{4, "Liverpool", "Chelsea"},
-}
 
 // GetState returns the singleton league state row.
 func (r *LeagueRepository) GetState(ctx context.Context) (domain.LeagueState, error) {
@@ -104,8 +87,8 @@ func (r *LeagueRepository) SaveState(ctx context.Context, state domain.LeagueSta
 	return nil
 }
 
-// SeedFixtures inserts scheduled matches when the table is empty.
-func (r *LeagueRepository) SeedFixtures(ctx context.Context, _ []domain.Team) error {
+// SeedFixtures inserts a generated schedule when no matches exist yet.
+func (r *LeagueRepository) SeedFixtures(ctx context.Context, teams []domain.Team, seed int64) error {
 	var count int
 	if err := r.db.QueryRowContext(ctx, countMatchesSQL).Scan(&count); err != nil {
 		return fmt.Errorf("count matches: %w", err)
@@ -113,23 +96,26 @@ func (r *LeagueRepository) SeedFixtures(ctx context.Context, _ []domain.Team) er
 	if count > 0 {
 		return nil
 	}
+	return r.ReplaceFixtures(ctx, teams, seed)
+}
 
-	teamIDs, err := r.teamIDsByName(ctx)
+// ReplaceFixtures deletes all fixtures and inserts a new valid 6-week schedule.
+func (r *LeagueRepository) ReplaceFixtures(ctx context.Context, teams []domain.Team, seed int64) error {
+	fixtures, err := domain.GenerateSchedule(teams, seed)
 	if err != nil {
-		return err
+		return fmt.Errorf("generate schedule: %w", err)
+	}
+	if err := domain.ValidateSchedule(fixtures); err != nil {
+		return fmt.Errorf("validate schedule: %w", err)
 	}
 
-	for _, fx := range defaultFixtures {
-		homeID, ok := teamIDs[fx.home]
-		if !ok {
-			return fmt.Errorf("seed fixtures: unknown home team %q", fx.home)
-		}
-		awayID, ok := teamIDs[fx.away]
-		if !ok {
-			return fmt.Errorf("seed fixtures: unknown away team %q", fx.away)
-		}
-		if _, err := r.db.ExecContext(ctx, insertMatchSQL, fx.week, homeID, awayID); err != nil {
-			return fmt.Errorf("insert fixture week %d %s vs %s: %w", fx.week, fx.home, fx.away, err)
+	if _, err := r.db.ExecContext(ctx, deleteMatchesSQL); err != nil {
+		return fmt.Errorf("delete fixtures: %w", err)
+	}
+
+	for _, fx := range fixtures {
+		if _, err := r.db.ExecContext(ctx, insertMatchSQL, fx.Week, fx.HomeTeamID, fx.AwayTeamID); err != nil {
+			return fmt.Errorf("insert fixture week %d: %w", fx.Week, err)
 		}
 	}
 	return nil
@@ -141,26 +127,4 @@ func (r *LeagueRepository) ResetLeagueState(ctx context.Context) error {
 		return fmt.Errorf("reset league state: %w", err)
 	}
 	return nil
-}
-
-func (r *LeagueRepository) teamIDsByName(ctx context.Context) (map[string]int64, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT id, name FROM teams`)
-	if err != nil {
-		return nil, fmt.Errorf("list team ids: %w", err)
-	}
-	defer rows.Close()
-
-	ids := make(map[string]int64)
-	for rows.Next() {
-		var id int64
-		var name string
-		if err := rows.Scan(&id, &name); err != nil {
-			return nil, fmt.Errorf("scan team id: %w", err)
-		}
-		ids[name] = id
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("list team ids rows: %w", err)
-	}
-	return ids, nil
 }

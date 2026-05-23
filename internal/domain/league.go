@@ -2,8 +2,8 @@ package domain
 
 const (
 	TeamCount      = 4
-	TotalWeeks     = 4
-	MatchesPerWeek = 3
+	TotalWeeks     = 6
+	MatchesPerWeek = 2
 	TotalMatches   = TotalWeeks * MatchesPerWeek
 )
 
