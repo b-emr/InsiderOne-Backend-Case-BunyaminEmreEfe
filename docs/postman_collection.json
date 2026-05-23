@@ -57,6 +57,20 @@
           "response": []
         },
         {
+          "name": "Get League State",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/league/state",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "league", "state"]
+            },
+            "description": "Frontend aggregate: standings, current week matches, predictions, champion."
+          },
+          "response": []
+        },
+        {
           "name": "Get League Table",
           "request": {
             "method": "GET",

@@ -9,6 +9,7 @@ import (
 func RegisterRoutes(r chi.Router, h handler.Handlers) {
 	r.Route("/league", func(r chi.Router) {
 		r.Post("/reset", h.League.Reset)
+		r.Get("/state", h.League.State)
 		r.Get("/table", h.League.Table)
 		r.Post("/play-next-week", h.League.PlayNextWeek)
 		r.Post("/play-all", h.League.PlayAll)

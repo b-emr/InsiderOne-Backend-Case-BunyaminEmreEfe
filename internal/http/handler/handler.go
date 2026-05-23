@@ -14,9 +14,10 @@ func NewHandlers(
 	leagueSvc service.LeagueService,
 	matchSvc service.MatchService,
 	predictionSvc service.PredictionService,
+	leagueUISvc service.LeagueUIService,
 ) Handlers {
 	return Handlers{
-		League: LeagueHandler{league: leagueSvc},
+		League: LeagueHandler{league: leagueSvc, ui: leagueUISvc},
 		Match:  MatchHandler{match: matchSvc},
 		Prediction: PredictionHandler{
 			league:     leagueSvc,

@@ -45,6 +45,7 @@ Base URL: `http://localhost:8080`
 |--------|------|-------------|
 | GET | `/health` | Liveness check |
 | POST | `/api/v1/league/reset` | Reset league, results, and state |
+| GET | `/api/v1/league/state` | **Frontend aggregate:** standings, week matches, predictions, champion |
 | GET | `/api/v1/league/table` | League standings |
 | POST | `/api/v1/league/play-next-week` | Simulate the next unplayed week |
 | POST | `/api/v1/league/play-all` | Simulate all remaining weeks |
@@ -67,6 +68,9 @@ curl -X POST "$BASE_URL/api/v1/league/reset"
 
 # Standings
 curl "$BASE_URL/api/v1/league/table"
+
+# Full UI state (table + current week matches + predictions + champion)
+curl "$BASE_URL/api/v1/league/state"
 
 # Play one week
 curl -X POST "$BASE_URL/api/v1/league/play-next-week"

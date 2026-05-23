@@ -654,3 +654,59 @@ Copy the block below for each new entry:
 - `LeagueService.State` exists but has no HTTP route yet; Phase 2 should add `/league/state` composer endpoint.
 - Link `docs/ui-roadmap.md` from README when UI work starts.
 
+---
+
+### Frontend aggregate state endpoint
+
+**Date/time:** 2026-05-23 (session — exact time TBD)
+
+**Full prompt:**
+> Implement the frontend aggregate state endpoint.
+>
+> Requirements:
+> - Add GET /api/v1/league/state.
+> - This endpoint should be designed for the static frontend.
+> - It should return:
+>   - current_week
+>   - is_finished
+>   - standings
+>   - current_week_matches
+>   - predictions if available
+>   - champion if the league is finished
+> - Do not duplicate business logic.
+> - Compose existing LeagueService, MatchService, and PredictionService methods.
+> - If a new response DTO is needed, define it in the HTTP/v1 layer or a suitable response package.
+> - Predictions behavior:
+>   - before week 4: return an empty predictions array and a message like "Predictions will be available after week 4"
+>   - week 4 or later: return championship prediction percentages
+>   - if league is finished: return final champion information
+> - Keep handlers thin.
+> - Add tests if the project already has handler tests; otherwise add minimal service-level or handler-level coverage where appropriate.
+> - Update README.md with the new endpoint.
+> - Update docs/ui-roadmap.md if the implementation differs from the planned contract.
+> - Update docs/prompt-log.md with this prompt, output summary, changed files, and notes.
+
+**Cursor output summary:**
+- Added `LeagueUIComposer` (`LeagueUIService`) composing `State`, `Table`, `ListByWeek`, and `Championship` from existing services.
+- Added HTTP DTOs in `internal/http/response/league_state.go` and thin `GET /api/v1/league/state` handler.
+- Predictions: unavailable message before week 4; percentages when `completed_weeks >= 4`; `champion` from table leader when `is_finished`.
+- Wired composer in `cmd/api/main.go`; added service and response tests; updated README, ui-roadmap, Postman collection.
+
+**Files changed:**
+- `internal/service/league_ui_service.go` (new)
+- `internal/service/league_ui_service_test.go` (new)
+- `internal/http/response/league_state.go` (new)
+- `internal/http/response/league_state_test.go` (new)
+- `internal/http/handler/league.go`
+- `internal/http/handler/handler.go`
+- `internal/http/v1/routes.go`
+- `cmd/api/main.go`
+- `README.md`
+- `docs/ui-roadmap.md`
+- `docs/postman_collection.json`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Flat JSON contract differs slightly from early roadmap nested `league` object — ui-roadmap updated.
+- Phase 1 static UI can now call `/api/v1/league/state` exclusively.
+

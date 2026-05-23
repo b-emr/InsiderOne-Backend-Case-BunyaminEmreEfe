@@ -10,6 +10,7 @@ import (
 // LeagueHandler exposes league lifecycle endpoints.
 type LeagueHandler struct {
 	league service.LeagueService
+	ui     service.LeagueUIService
 }
 
 // Reset handles POST /api/v1/league/reset.
@@ -23,6 +24,20 @@ func (h LeagueHandler) Reset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response.JSON(w, http.StatusOK, map[string]string{"status": "reset"})
+}
+
+// State handles GET /api/v1/league/state.
+func (h LeagueHandler) State(w http.ResponseWriter, r *http.Request) {
+	if h.ui == nil {
+		response.Error(w, http.StatusServiceUnavailable, "league ui service not configured")
+		return
+	}
+	agg, err := h.ui.AggregateState(r.Context())
+	if err != nil {
+		response.Error(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.JSON(w, http.StatusOK, response.LeagueStateFromAggregate(agg))
 }
 
 // Table handles GET /api/v1/league/table.

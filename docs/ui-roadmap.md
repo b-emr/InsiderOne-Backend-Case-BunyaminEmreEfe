@@ -47,56 +47,47 @@ web/static/
 4. “Match results” panel for current week
 5. “Championship predictions” panel
 
-## Proposed aggregate endpoint (backend — future)
+## Aggregate endpoint (implemented)
 
-Today the UI would need 4–5 calls (`/league/table`, `/weeks/{week}/matches`, `/predictions`, etc.). For a clean screen refresh, add:
+`GET /api/v1/league/state` composes `LeagueService`, `MatchService`, and `PredictionService` for the static frontend.
 
-### `GET /api/v1/league/state`
-
-**Purpose:** One response to paint the full screen after load or after Play / Play All.
-
-**Suggested JSON shape (illustrative):**
+**Response shape:**
 
 ```json
 {
-  "league": {
-    "current_week": 3,
-    "completed_weeks": 2,
-    "is_complete": false,
-    "display_week": 3
-  },
-  "table": [ /* []Standing */ ],
-  "week_matches": [ /* []Match for display_week */ ],
+  "current_week": 3,
+  "is_finished": false,
+  "standings": [ /* []Standing */ ],
+  "current_week_matches": [ /* []Match for display week */ ],
   "predictions": {
     "available": false,
-    "message": "Predictions available after week 4",
+    "message": "Predictions will be available after week 4",
     "items": []
-  }
+  },
+  "champion": null
 }
 ```
 
-| Field | Notes |
+| Field | Source |
 |-------|--------|
-| `league` | From `LeagueService.State` + UI hints (`display_week`) |
-| `table` | From `LeagueService.Table` |
-| `week_matches` | Matches for `display_week` (see below) |
-| `predictions` | From `PredictionService.Championship` when allowed; otherwise `available: false` |
+| `current_week` | `LeagueService.State` |
+| `is_finished` | `LeagueState.IsComplete` |
+| `standings` | `LeagueService.Table` |
+| `current_week_matches` | `MatchService.ListByWeek` for display week (caps at week 4 when finished) |
+| `predictions` | `PredictionService.Championship` when `completed_weeks >= 4`; otherwise empty + message |
+| `champion` | Table leader when `is_finished` is true |
 
-**`display_week` rules (for match panel)**
+**Display week for matches:** `current_week`, capped at 4; when the season is finished, week 4 matches are shown.
 
-- If season not complete: `current_week` (week being played / viewed).
-- If `is_complete`: show week 4 (or last week with matches).
-
-**Implementation note:** Add a thin handler + small service method that composes existing services — no new domain rules. Not implemented in the current codebase; UI phase 1 can use multiple endpoints until this exists.
-
-## Mapping existing API (until aggregate exists)
+## Mapping existing API
 
 | UI need | Endpoint |
 |---------|----------|
-| Standings | `GET /api/v1/league/table` |
+| Full screen refresh | `GET /api/v1/league/state` **(preferred)** |
+| Standings only | `GET /api/v1/league/table` |
 | Week list | `GET /api/v1/weeks` |
 | Week matches | `GET /api/v1/weeks/{week}/matches` |
-| League progress | *No HTTP endpoint yet* — use `GET /api/v1/weeks` + match status heuristics, or implement `GET /api/v1/league/state` |
+| League progress | Included in `GET /api/v1/league/state` |
 | Next week | `POST /api/v1/league/play-next-week` |
 | Play all | `POST /api/v1/league/play-all` |
 | Predictions | `GET /api/v1/predictions` |
@@ -182,7 +173,7 @@ Today the UI would need 4–5 calls (`/league/table`, `/weeks/{week}/matches`, `
 
 ### Phase 2 — Aggregate endpoint + predictions UX
 
-- [ ] Implement `GET /api/v1/league/state` (handler + composer service).
+- [x] Implement `GET /api/v1/league/state` (`LeagueUIComposer` + handler).
 - [ ] Switch `app.js` to single `loadState()` call.
 - [ ] Implement predictions panel rules (unavailable / percentages / champion).
 - [ ] Show `completed_weeks` and week label in header.
