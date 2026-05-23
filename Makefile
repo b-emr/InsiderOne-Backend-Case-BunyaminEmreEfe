@@ -31,5 +31,6 @@ docker-down:
 	docker compose down
 
 migrate:
-	@echo "Apply migrations manually, e.g.:"
-	@echo "  psql \"$$DATABASE_URL\" -f migrations/000001_init.up.sql"
+	@test -n "$$DATABASE_URL" || (echo "DATABASE_URL is required" && exit 1)
+	psql "$$DATABASE_URL" -f migrations/000001_init.up.sql
+	psql "$$DATABASE_URL" -f migrations/000002_seed_fixtures.up.sql

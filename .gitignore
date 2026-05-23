@@ -5,9 +5,10 @@ bin/
 *.out
 coverage.out
 
-# Env
+# Env (track .env.example; ignore local secrets)
 .env
 .env.local
+!.env.example
 
 # IDE
 .idea/

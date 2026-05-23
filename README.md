@@ -4,7 +4,7 @@ Go backend for a 4-team football league simulation with REST API, PostgreSQL per
 
 ## Status
 
-Initial project skeleton: domain models, repository/service interfaces, HTTP router, and database migration draft. Business logic and PostgreSQL repositories are not implemented yet.
+Domain standings logic and PostgreSQL repositories are implemented. Service layer and API wiring are pending.
 
 ## Requirements
 
@@ -15,16 +15,21 @@ Initial project skeleton: domain models, repository/service interfaces, HTTP rou
 ## Quick start
 
 ```bash
+# Local environment variables (HTTP_ADDR, DATABASE_URL)
+cp .env.example .env
+set -a && source .env && set +a
+
 # Start PostgreSQL
 make docker-up
 
-# Apply schema (draft)
-export DATABASE_URL="postgres://league:league@localhost:5433/league?sslmode=disable"
-psql "$DATABASE_URL" -f migrations/000001_init.up.sql
+# Apply migrations (requires DATABASE_URL from .env)
+make migrate
 
 # Build and run API
 make run
 ```
+
+The application does not load `.env` automatically; export variables into your shell (as above) or set them in your IDE run configuration.
 
 Health check: `GET http://localhost:8080/health`
 
@@ -48,6 +53,7 @@ Health check: `GET http://localhost:8080/health`
 cmd/api/              Application entrypoint
 internal/domain/      Domain models
 internal/repository/  Repository interfaces
+internal/repository/postgres/  PostgreSQL implementations
 internal/service/     Service interfaces
 internal/simulation/  Match simulation interface
 internal/http/        Chi router and thin handlers
@@ -57,10 +63,12 @@ docs/                 Additional documentation (Postman, deployment)
 
 ## Configuration
 
+Copy [`.env.example`](.env.example) to `.env` and adjust values for local development. Commit `.env.example` only; `.env` is gitignored.
+
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `HTTP_ADDR` | `:8080` | API listen address |
-| `DATABASE_URL` | `postgres://league:league@localhost:5433/league?sslmode=disable` | PostgreSQL DSN |
+| `DATABASE_URL` | `postgres://league:league@localhost:5433/league?sslmode=disable` | PostgreSQL DSN (also used by `make migrate`) |
 
 ## AI-assisted development
 

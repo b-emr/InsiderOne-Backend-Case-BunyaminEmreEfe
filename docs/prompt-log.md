@@ -181,3 +181,114 @@ Copy the block below for each new entry:
 - Premier League head-to-head tiebreaker not implemented (case specifies points, GD, GF, name only).
 - Result-editing and prediction tests still pending per AGENTS.md.
 
+---
+
+### PostgreSQL repository layer
+
+**Date/time:** 2026-05-23 (session — exact time TBD)
+
+**Full prompt:**
+> Implement PostgreSQL repository layer.
+>
+> Important notes:
+> - Database port changed. New port 5433. Make changes according to this.
+> Requirements:
+> - Use database/sql with pgx driver.
+> - Implement repository interfaces for teams, matches, and league state.
+> - Add constructors like NewTeamRepository(db *sql.DB).
+> - Methods should accept context.Context.
+> - Keep SQL simple and explicit.
+> - Do not put business logic in repositories.
+> - Add integration-friendly repository methods:
+>   - ListTeams
+>   - ListMatches
+>   - ListMatchesByWeek
+>   - GetMatchByID
+>   - UpdateMatchResult
+>   - ResetLeagueState if currently defined
+> - Update migrations if needed.
+> - Do not wire services in main.go yet.
+
+**Cursor output summary:**
+- Implemented `internal/repository/postgres` with `Open`, `TeamRepository`, `MatchRepository`, and `LeagueRepository` using `database/sql` and pgx stdlib.
+- Added explicit SQL for list/get/update/reset; integration-friendly method aliases (`ListTeams`, `ListMatches`, etc.).
+- Extended `LeagueRepository` with `ResetLeagueState`; added `repository.ErrNotFound`.
+- Added `migrations/000002_seed_fixtures` (12 fixtures); updated `make migrate` and config default DSN to port 5433.
+- `main.go` unchanged (no service wiring). `go build` and tests pass.
+
+**Files changed:**
+- `internal/repository/errors.go`
+- `internal/repository/league.go`
+- `internal/repository/postgres/db.go`
+- `internal/repository/postgres/team.go`
+- `internal/repository/postgres/match.go`
+- `internal/repository/postgres/league.go`
+- `internal/config/config.go`
+- `migrations/000002_seed_fixtures.up.sql`
+- `migrations/000002_seed_fixtures.down.sql`
+- `Makefile`
+- `README.md`
+- `go.mod`
+- `go.sum`
+
+**Manual follow-up notes:**
+- Wire repositories and services in `main.go` in a later step.
+- Optional: repository integration tests against Docker Postgres.
+- `SimSeed` remains a code default (not an environment variable).
+
+---
+
+### Environment configuration files
+
+**Date/time:** 2026-05-23 (session — exact time TBD)
+
+**Full prompt:**
+> Add environment configuration files based only on the environment variables that are currently used by the codebase.
+>
+> Requirements:
+> - Inspect the existing codebase first, especially:
+>   - internal/config
+>   - cmd/api
+>   - docker-compose.yml
+>   - Makefile
+>   - README.md
+>   - any database connection code
+> - Identify all environment variables that are actually read by the application or referenced by scripts/docs.
+> - Create a `.env` file for local development using those variables only.
+> - Create a `.env.example` file that can be safely committed using those variables only.
+> - Do not invent new environment variables.
+> - Do not add variables that are not currently read or referenced by the code.
+> - Keep values consistent with docker-compose.yml.
+> - Use the current local PostgreSQL host port: 5433.
+> - Update `.gitignore` so `.env` is ignored but `.env.example` is tracked.
+> - If the existing config code has defaults, reflect those defaults in `.env.example` comments or values.
+> - If the existing config code expects DATABASE_URL, use:
+>   DATABASE_URL=postgres://league:league@localhost:5433/league?sslmode=disable
+> - If the existing config code expects APP_PORT or PORT, use the value already implied by the code or README.
+> - Do not implement LeagueService.
+> - Do not change business logic.
+> - Do not add new config fields unless the existing code already requires them.
+> - Do not refactor unrelated code.
+>
+> Also:
+> - Update README.md with instructions to copy `.env.example` to `.env`.
+> - Update docs/prompt-log.md with this prompt and previous pormpt, a short output summary, changed files, and notes.
+
+**Cursor output summary:**
+- Audited codebase: only `HTTP_ADDR` and `DATABASE_URL` are read (`internal/config`) or required (`Makefile migrate`); `SimSeed` is not env-backed.
+- Created `.env` (local) and `.env.example` (committable) with defaults matching config and docker-compose (Postgres on host port 5433).
+- Updated `.gitignore` to ignore `.env` and explicitly track `.env.example`.
+- Updated README quick start and configuration section with `cp .env.example .env` and `source .env` guidance.
+- No application code or business logic changes.
+
+**Files changed:**
+- `.env` (new, gitignored)
+- `.env.example` (new)
+- `.gitignore`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Go does not auto-load `.env`; use shell export or IDE env injection.
+- Docker Compose `POSTGRES_*` vars are container-only and were not added to app env files.
+

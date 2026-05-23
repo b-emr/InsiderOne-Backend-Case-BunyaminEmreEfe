@@ -16,7 +16,7 @@ type Config struct {
 func Load() (Config, error) {
 	cfg := Config{
 		HTTPAddr:    envOrDefault("HTTP_ADDR", ":8080"),
-		DatabaseURL: envOrDefault("DATABASE_URL", "postgres://league:league@localhost:5432/league?sslmode=disable"),
+		DatabaseURL: envOrDefault("DATABASE_URL", "postgres://league:league@localhost:5433/league?sslmode=disable"),
 		SimSeed:     42,
 	}
 	return cfg, nil
