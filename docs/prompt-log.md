@@ -335,3 +335,45 @@ Copy the block below for each new entry:
 - Implement `MatchService` and `PredictionService` separately.
 - Consider mapping `ErrNoUnplayedWeeks` to HTTP 409 in handlers when wiring API.
 
+---
+
+### Implement MatchService
+
+**Date/time:** 2026-05-23 (session — exact time TBD)
+
+**Full prompt:**
+> Implement MatchService for match listing and result editing.
+>
+> Requirements:
+> - Implement:
+>   - ListMatches(ctx)
+>   - ListMatchesByWeek(ctx, week)
+>   - EditMatchResult(ctx, matchID, homeGoals, awayGoals)
+> - Validate:
+>   - match ID must be positive
+>   - goals must be non-negative
+>   - match must exist
+> - After editing a match result, standings should be recalculated from all played matches.
+> - If there is a prediction cache or league state, invalidate or update it.
+> - Add unit tests using fake repositories.
+> - Keep HTTP handlers thin.
+> - Add this prompt to prompt-log
+
+**Cursor output summary:**
+- Implemented `MatchServiceImpl` in `internal/service/match_service.go` with DI for match, team, and league repositories.
+- Added `ListMatches`, `ListMatchesByWeek`, `EditMatchResult`, plus interface methods `List`, `ListByWeek`, `UpdateResult`, and `Weeks`.
+- Validation: positive match ID, non-negative goals, existence check via `GetByID`.
+- After edit, `refreshDerivedState` runs `domain.CalculateStandings` and persists updated league state via `deriveLeagueState` (no prediction cache in codebase).
+- Extended `errors.go` with `ErrInvalidMatchID` and `ErrInvalidGoals`.
+- Added unit tests with fake repositories in `match_service_test.go`. HTTP handlers unchanged.
+
+**Files changed:**
+- `internal/service/match_service.go` (new)
+- `internal/service/match_service_test.go` (new)
+- `internal/service/errors.go`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Map validation errors to HTTP 400 when wiring handlers.
+- Wire `NewMatchService` in `main.go` alongside `LeagueService`.
+
