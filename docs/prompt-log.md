@@ -800,3 +800,36 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Match and prediction panels still use prior rendering; dedicated loading/error per panel can follow same pattern.
 
+---
+
+## Prompt 22 — Current week match results rendering
+
+**User prompt:**
+> Implement current week match results rendering in the static frontend.
+>
+> Requirements:
+> - Use the current_week and current_week_matches fields from GET /api/v1/league/state.
+> - Render the panel title as "{current_week}th Week Match Result" or a similar readable week title.
+> - Render each match as: Home Team  home_goals - away_goals  Away Team
+> - If a match is not played yet, show: Home Team  vs  Away Team
+> - If there are no matches, show a clear empty state.
+> - Keep the UI consistent with the existing table layout.
+> - Do not change backend business logic.
+> - Update docs/prompt-log.md with this prompt, output summary, changed files, and notes.
+
+**Cursor output summary:**
+- Added `renderWeekMatches` in `web/static/app.js` using `current_week`, `current_week_matches`, and `is_finished` from `/api/v1/league/state`.
+- Dynamic panel title via `#matches-title` with ordinal week labels (e.g. `1st Week Match Result`); season-complete weeks display week 4 results.
+- Played matches render as `Home  score  Away` in a table layout; scheduled matches show `Home  vs  Away`.
+- Added `showMatchesLoading` / `showMatchesError` aligned with the league table panel pattern.
+- Styled `.match-table` in `styles.css` to mirror `.league-table` spacing and borders.
+
+**Files changed:**
+- `web/static/app.js`
+- `web/static/index.html`
+- `web/static/styles.css`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Predictions panel still uses prior rendering; per-panel loading/error can follow the same pattern if needed.
+

@@ -9,6 +9,7 @@
     weekLabel: document.getElementById("week-label"),
     statusMessage: document.getElementById("status-message"),
     tableContainer: document.getElementById("table-container"),
+    matchesTitle: document.getElementById("matches-title"),
     matchesContainer: document.getElementById("matches-container"),
     predictionsContainer: document.getElementById("predictions-container"),
     btnNextWeek: document.getElementById("btn-next-week"),
@@ -51,11 +52,78 @@
     return res.json();
   }
 
-  function formatScore(homeGoals, awayGoals, status) {
-    if (status !== "played" || homeGoals == null || awayGoals == null) {
-      return "—";
+  function displayWeek(state) {
+    if (state.is_finished) return 4;
+    return Math.min(state.current_week, 4);
+  }
+
+  function weekTitle(week) {
+    const suffixes = ["th", "st", "nd", "rd"];
+    const mod100 = week % 100;
+    const suffix = suffixes[(mod100 - 20) % 10] || suffixes[mod100] || suffixes[0];
+    return week + suffix + " Week Match Result";
+  }
+
+  function isMatchPlayed(match) {
+    return (
+      match.Status === "played" &&
+      match.HomeGoals != null &&
+      match.AwayGoals != null
+    );
+  }
+
+  function showMatchesLoading() {
+    els.matchesTitle.textContent = "Match Results";
+    els.matchesContainer.innerHTML =
+      '<p class="state-loading">Loading matches…</p>';
+  }
+
+  function showMatchesError(message) {
+    els.matchesTitle.textContent = "Match Results";
+    els.matchesContainer.innerHTML =
+      '<p class="state-error">' + escapeHTML(message) + "</p>";
+  }
+
+  function renderWeekMatches(state) {
+    const week = displayWeek(state);
+    els.matchesTitle.textContent = weekTitle(week);
+
+    const matches = state.current_week_matches;
+    if (!matches || matches.length === 0) {
+      els.matchesContainer.innerHTML =
+        '<p class="state-empty">No matches scheduled for this week.</p>';
+      return;
     }
-    return homeGoals + " – " + awayGoals;
+
+    const rows = matches
+      .map(function (match) {
+        const home = escapeHTML(match.HomeTeamName);
+        const away = escapeHTML(match.AwayTeamName);
+        if (isMatchPlayed(match)) {
+          const score =
+            match.HomeGoals + " - " + match.AwayGoals;
+          return (
+            "<tr class=\"match-row\">" +
+            "<td class=\"match-home\">" + home + "</td>" +
+            "<td class=\"match-score\">" + score + "</td>" +
+            "<td class=\"match-away\">" + away + "</td>" +
+            "</tr>"
+          );
+        }
+        return (
+          "<tr class=\"match-row match-row-scheduled\">" +
+          "<td class=\"match-home\">" + home + "</td>" +
+          "<td class=\"match-vs\">vs</td>" +
+          "<td class=\"match-away\">" + away + "</td>" +
+          "</tr>"
+        );
+      })
+      .join("");
+
+    els.matchesContainer.innerHTML =
+      '<div class="table-wrap">' +
+      '<table class="match-table">' +
+      "<tbody>" + rows + "</tbody></table></div>";
   }
 
   function renderWeekLabel(state) {
@@ -120,28 +188,6 @@
     return String(value);
   }
 
-  function renderMatches(matches) {
-    if (!matches || matches.length === 0) {
-      els.matchesContainer.innerHTML = '<p class="empty">No matches for this week.</p>';
-      return;
-    }
-
-    const items = matches
-      .map(function (m) {
-        const score = formatScore(m.HomeGoals, m.AwayGoals, m.Status);
-        const scoreClass = m.Status === "played" ? "match-score" : "match-score scheduled";
-        return (
-          "<li class=\"match-item\">" +
-          "<span>" + escapeHTML(m.HomeTeamName) + " vs " + escapeHTML(m.AwayTeamName) + "</span>" +
-          "<span class=\"" + scoreClass + "\">" + score + "</span>" +
-          "</li>"
-        );
-      })
-      .join("");
-
-    els.matchesContainer.innerHTML = '<ul class="match-list">' + items + "</ul>";
-  }
-
   function renderPredictions(state) {
     let html = "";
 
@@ -197,7 +243,7 @@
   function renderState(state) {
     renderWeekLabel(state);
     renderTable(state.standings);
-    renderMatches(state.current_week_matches);
+    renderWeekMatches(state);
     renderPredictions(state);
     updateButtons(state);
   }
@@ -206,11 +252,13 @@
     setLoading(true);
     showStatus("");
     showTableLoading();
+    showMatchesLoading();
     try {
       const state = await fetchJSON(API.state);
       renderState(state);
     } catch (err) {
       showTableError("Could not load league table.");
+      showMatchesError("Could not load match results.");
       showStatus("Failed to load league state: " + err.message, true);
     } finally {
       setLoading(false);

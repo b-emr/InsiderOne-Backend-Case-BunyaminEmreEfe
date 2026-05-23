@@ -202,6 +202,53 @@ body {
   font-weight: 700;
 }
 
+.match-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.match-table td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.match-table tr:last-child td {
+  border-bottom: none;
+}
+
+.match-home {
+  font-weight: 600;
+  text-align: right;
+  width: 42%;
+}
+
+.match-away {
+  font-weight: 600;
+  text-align: left;
+  width: 42%;
+}
+
+.match-score {
+  font-weight: 700;
+  text-align: center;
+  width: 16%;
+  white-space: nowrap;
+}
+
+.match-vs {
+  color: var(--muted);
+  font-weight: 600;
+  text-align: center;
+  width: 16%;
+  white-space: nowrap;
+}
+
+.match-row-scheduled .match-home,
+.match-row-scheduled .match-away {
+  font-weight: 500;
+}
+
 .match-list {
   list-style: none;
   margin: 0;
