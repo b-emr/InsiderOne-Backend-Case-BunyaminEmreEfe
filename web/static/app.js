@@ -52,6 +52,12 @@
     return res.json();
   }
 
+  function escapeHTML(text) {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
   function displayWeek(state) {
     if (state.is_finished) return 4;
     return Math.min(state.current_week, 4);
@@ -188,50 +194,91 @@
     return String(value);
   }
 
-  function renderPredictions(state) {
-    let html = "";
-
-    if (state.champion) {
-      html +=
-        '<div class="champion-banner">Champion: ' +
-        escapeHTML(state.champion.team_name) +
-        "</div>";
+  function formatProbability(value) {
+    const rounded = Math.round(value * 10) / 10;
+    if (Number.isInteger(rounded)) {
+      return String(rounded) + "%";
     }
+    return rounded.toFixed(1) + "%";
+  }
 
-    const preds = state.predictions;
-    if (!preds.available) {
-      html += '<p class="message">' + escapeHTML(preds.message || "Predictions not available.") + "</p>";
-      els.predictionsContainer.innerHTML = html;
-      return;
-    }
+  function predictionsUnavailableMessage(state) {
+    return (
+      state.predictions.message ||
+      "Predictions will be available after week 4."
+    );
+  }
 
-    if (!preds.items || preds.items.length === 0) {
-      html += '<p class="empty">No prediction data.</p>';
-      els.predictionsContainer.innerHTML = html;
-      return;
-    }
+  function showPredictionsLoading() {
+    els.predictionsContainer.innerHTML =
+      '<p class="state-loading">Loading predictions…</p>';
+  }
 
-    const items = preds.items
-      .map(function (p) {
-        const pct = p.Percentage.toFixed(1);
+  function showPredictionsError(message) {
+    els.predictionsContainer.innerHTML =
+      '<p class="state-error">' + escapeHTML(message) + "</p>";
+  }
+
+  function renderChampion(champion) {
+    els.predictionsContainer.innerHTML =
+      '<div class="champion-result">' +
+      '<p class="champion-kicker">Champion</p>' +
+      '<p class="champion-name">' + escapeHTML(champion.team_name) + "</p>" +
+      "</div>";
+  }
+
+  function renderPredictionTable(items) {
+    const rows = items
+      .map(function (item, index) {
+        const leaderClass = index === 0 ? " prediction-leader" : "";
         return (
-          "<li class=\"prediction-item\">" +
-          "<span>" + escapeHTML(p.TeamName) + "</span>" +
-          "<div class=\"bar-track\"><div class=\"bar-fill\" style=\"width:" + pct + "%\"></div></div>" +
-          "<span class=\"prediction-pct\">" + pct + "%</span>" +
-          "</li>"
+          "<tr class=\"prediction-row" + leaderClass + "\">" +
+          "<td class=\"prediction-team\">" + escapeHTML(item.TeamName) + "</td>" +
+          "<td class=\"prediction-pct\">" + formatProbability(item.Percentage) + "</td>" +
+          "</tr>"
         );
       })
       .join("");
 
-    html += '<ul class="prediction-list">' + items + "</ul>";
-    els.predictionsContainer.innerHTML = html;
+    els.predictionsContainer.innerHTML =
+      '<div class="table-wrap">' +
+      '<table class="prediction-table">' +
+      "<thead><tr>" +
+      "<th>Team</th>" +
+      "<th class=\"col-pct\">Probability</th>" +
+      "</tr></thead>" +
+      "<tbody>" + rows + "</tbody></table></div>";
   }
 
-  function escapeHTML(text) {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
+  function renderPredictions(state) {
+    if (state.is_finished) {
+      if (state.champion && state.champion.team_name) {
+        renderChampion(state.champion);
+      } else {
+        els.predictionsContainer.innerHTML =
+          '<p class="state-empty">Season complete.</p>';
+      }
+      return;
+    }
+
+    if (state.current_week < 4) {
+      els.predictionsContainer.innerHTML =
+        '<p class="state-empty">' +
+        escapeHTML(predictionsUnavailableMessage(state)) +
+        "</p>";
+      return;
+    }
+
+    const preds = state.predictions;
+    if (preds.available && preds.items && preds.items.length > 0) {
+      renderPredictionTable(preds.items);
+      return;
+    }
+
+    els.predictionsContainer.innerHTML =
+      '<p class="state-empty">' +
+      escapeHTML(predictionsUnavailableMessage(state)) +
+      "</p>";
   }
 
   function updateButtons(state) {
@@ -253,12 +300,14 @@
     showStatus("");
     showTableLoading();
     showMatchesLoading();
+    showPredictionsLoading();
     try {
       const state = await fetchJSON(API.state);
       renderState(state);
     } catch (err) {
       showTableError("Could not load league table.");
       showMatchesError("Could not load match results.");
+      showPredictionsError("Could not load predictions.");
       showStatus("Failed to load league state: " + err.message, true);
     } finally {
       setLoading(false);

@@ -833,3 +833,38 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Predictions panel still uses prior rendering; per-panel loading/error can follow the same pattern if needed.
 
+---
+
+## Prompt 23 — Championship predictions rendering
+
+**User prompt:**
+> Implement championship predictions rendering in the static frontend.
+>
+> Requirements:
+> - Use the predictions, current_week, is_finished, champion, and prediction message fields from GET /api/v1/league/state.
+> - Behavior:
+>   - If current_week is before 4, show "Predictions will be available after week 4."
+>   - If current_week is 4 or later and league is not finished, show championship probabilities.
+>   - If league is finished, show the final champion prominently.
+> - Render each prediction as: Team Name    %Probability
+> - Format probabilities cleanly, for example 45% or 45.5%.
+> - Do not hardcode team names.
+> - Keep the panel visually similar to the case screenshot.
+> - Update docs/prompt-log.md with this prompt, output summary, changed files, and notes.
+
+**Cursor output summary:**
+- Replaced bar-chart prediction UI with table-based `renderPredictions` driven by `current_week`, `is_finished`, `predictions`, and `champion` from `/api/v1/league/state`.
+- Before week 4: shows backend `predictions.message` (fallback: "Predictions will be available after week 4.").
+- Week 4+ while season ongoing: renders team/probability rows with `formatProbability` (45% vs 45.5%).
+- Season finished: prominent centered champion card from `champion.team_name`.
+- Added `showPredictionsLoading` / `showPredictionsError`; styled `.prediction-table` and `.champion-result` to match league table panels.
+
+**Files changed:**
+- `web/static/app.js`
+- `web/static/index.html`
+- `web/static/styles.css`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Backend exposes predictions only after all four weeks are completed (`completed_weeks >= 4`); during week 4 in progress the panel may still show the unavailable message until week 4 finishes.
+

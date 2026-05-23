@@ -146,14 +146,72 @@ body {
   margin: 0;
 }
 
-.champion-banner {
+.champion-result {
   background: #ecfdf5;
   border: 1px solid #86efac;
-  color: var(--success);
-  padding: 0.75rem 1rem;
   border-radius: 6px;
-  margin-bottom: 1rem;
+  padding: 1.25rem 1rem;
+  text-align: center;
+}
+
+.champion-kicker {
+  margin: 0 0 0.35rem;
+  color: var(--success);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.champion-name {
+  margin: 0;
+  color: var(--success);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.prediction-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.prediction-table th,
+.prediction-table td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.prediction-table thead th {
+  background: var(--table-header);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.75rem;
+  letter-spacing: 0.03em;
+}
+
+.prediction-table .col-pct {
+  text-align: right;
+  width: 7rem;
+}
+
+.prediction-team {
   font-weight: 600;
+  text-align: left;
+}
+
+.prediction-pct {
+  font-weight: 700;
+  color: var(--accent);
+  text-align: right;
+}
+
+.prediction-table tr.prediction-leader {
+  background: var(--leader-bg);
+}
+
+.prediction-table tr.prediction-leader .prediction-team {
+  font-weight: 700;
 }
 
 .table-wrap {
@@ -276,42 +334,4 @@ body {
 .match-score.scheduled {
   color: var(--muted);
   font-weight: 400;
-}
-
-.prediction-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.prediction-item {
-  display: flex;
-  justify-content: space-between;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.prediction-item:last-child {
-  border-bottom: none;
-}
-
-.prediction-pct {
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.bar-track {
-  flex: 1;
-  height: 6px;
-  background: var(--border);
-  border-radius: 3px;
-  margin: 0 1rem;
-  align-self: center;
-  overflow: hidden;
-}
-
-.bar-fill {
-  height: 100%;
-  background: var(--accent);
-  border-radius: 3px;
 }
