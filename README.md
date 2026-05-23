@@ -1,92 +1,156 @@
 # Insider One Backend Case — Football League Simulation
 
-Go backend for a 4-team football league simulation with REST API, PostgreSQL persistence, and championship predictions after week 4.
-
-## Status
-
-Domain, repositories, services, and API wiring are implemented.
+Go backend for a 4-team football league simulation with REST API, PostgreSQL persistence, and Monte Carlo championship predictions after week 4.
 
 ## Requirements
 
 - Go 1.26+
-- Docker & Docker Compose (PostgreSQL)
-- [Postman](https://www.postman.com/) or similar for API exploration
+- Docker & Docker Compose
+- `psql` (for migrations)
+- [Postman](https://www.postman.com/) or `curl` for API exploration
 
-## Quick start
+## Setup
 
 ```bash
-# Local environment variables (HTTP_ADDR, DATABASE_URL)
+# 1. Environment variables
 cp .env.example .env
 set -a && source .env && set +a
 
-# Start PostgreSQL
-make docker-up
+# 2. Start PostgreSQL (host port 5433)
+docker compose up -d
 
-# Apply migrations (requires DATABASE_URL from .env)
+# 3. Database URL (local default)
+export DATABASE_URL="postgres://league:league@localhost:5433/league?sslmode=disable"
+
+# 4. Run migrations
 make migrate
 
-# Build and run API
+# 5. Build and run API
 make run
 ```
 
-The application does not load `.env` automatically; export variables into your shell (as above) or set them in your IDE run configuration.
+The application reads configuration from the process environment (`HTTP_ADDR`, `DATABASE_URL`). It does not load `.env` automatically — export variables into your shell or configure your IDE.
 
-Health check: `GET http://localhost:8080/health`
+Verify the server:
 
-## API (v1)
+```bash
+curl http://localhost:8080/health
+```
+
+## API endpoints (v1)
+
+Base URL: `http://localhost:8080`
 
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/api/v1/league/reset` | Reset league and fixtures |
+| GET | `/health` | Liveness check |
+| POST | `/api/v1/league/reset` | Reset league, results, and state |
 | GET | `/api/v1/league/table` | League standings |
-| POST | `/api/v1/league/play-next-week` | Simulate next week |
-| POST | `/api/v1/league/play-all` | Simulate remaining weeks |
-| GET | `/api/v1/matches` | All matches |
-| GET | `/api/v1/weeks` | Week numbers |
+| POST | `/api/v1/league/play-next-week` | Simulate the next unplayed week |
+| POST | `/api/v1/league/play-all` | Simulate all remaining weeks |
+| GET | `/api/v1/matches` | List all matches |
+| GET | `/api/v1/weeks` | List week numbers with fixtures |
 | GET | `/api/v1/weeks/{week}/matches` | Matches for a week |
-| PUT | `/api/v1/matches/{id}` | Edit match result |
+| PUT | `/api/v1/matches/{id}` | Edit a match result |
 | GET | `/api/v1/predictions` | Championship probabilities (after week 4) |
 
-## Project layout
+## Sample `curl` commands
 
+```bash
+export BASE_URL="http://localhost:8080"
+
+# Health
+curl "$BASE_URL/health"
+
+# Reset league (clears results, resets state, ensures fixtures)
+curl -X POST "$BASE_URL/api/v1/league/reset"
+
+# Standings
+curl "$BASE_URL/api/v1/league/table"
+
+# Play one week
+curl -X POST "$BASE_URL/api/v1/league/play-next-week"
+
+# Play all remaining weeks
+curl -X POST "$BASE_URL/api/v1/league/play-all"
+
+# Matches
+curl "$BASE_URL/api/v1/matches"
+curl "$BASE_URL/api/v1/weeks"
+curl "$BASE_URL/api/v1/weeks/1/matches"
+
+# Edit result (match id from GET /matches)
+curl -X PUT "$BASE_URL/api/v1/matches/1" \
+  -H "Content-Type: application/json" \
+  -d '{"home_goals": 2, "away_goals": 1}'
+
+# Predictions (requires completed_weeks >= 4 in league_state)
+curl "$BASE_URL/api/v1/predictions"
 ```
-cmd/api/              Application entrypoint
-internal/domain/      Domain models
-internal/repository/  Repository interfaces
-internal/repository/postgres/  PostgreSQL implementations
-internal/service/     Service interfaces
-internal/simulation/  Match simulation interface
-internal/http/        HTTP router, middleware, health check
-internal/http/v1/       v1 route registration
-internal/http/handler/  Thin HTTP handlers
-migrations/           SQL schema
-docs/                 Additional documentation (Postman, deployment)
-```
+
+Typical flow: `reset` → `play-next-week` (repeat) or `play-all` → `table` → after four weeks complete, `predictions`.
+
+## Architecture
+
+Layered design with dependency injection from `cmd/api/main.go`:
+
+| Layer | Package | Responsibility |
+|-------|---------|----------------|
+| **Domain** | `internal/domain` | Models, standings calculation, pure business rules |
+| **Repository** | `internal/repository`, `internal/repository/postgres` | Persistence interfaces and PostgreSQL implementations |
+| **Service** | `internal/service` | League, match, and prediction orchestration |
+| **Simulation** | `internal/simulation` | Strength-based, seeded match outcome generator |
+| **HTTP** | `internal/http`, `internal/http/v1`, `internal/http/handler` | Router, routes, thin handlers (no business logic) |
+
+Request flow: **HTTP handler → service → repository → PostgreSQL**. Standings and predictions are computed in domain/service layers from stored match data.
+
+See [docs/architecture.md](docs/architecture.md) for more detail.
+
+## SQL schema and queries
+
+Migrations live in `migrations/`. Apply with `make migrate` (uses `DATABASE_URL`).
+
+See [docs/sql.md](docs/sql.md) for table overview and useful `psql` queries.
 
 ## Configuration
-
-Copy [`.env.example`](.env.example) to `.env` and adjust values for local development. Commit `.env.example` only; `.env` is gitignored.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `HTTP_ADDR` | `:8080` | API listen address |
-| `DATABASE_URL` | `postgres://league:league@localhost:5433/league?sslmode=disable` | PostgreSQL DSN (also used by `make migrate`) |
+| `DATABASE_URL` | `postgres://league:league@localhost:5433/league?sslmode=disable` | PostgreSQL DSN |
 
-## AI-assisted development
+Copy [`.env.example`](.env.example) to `.env` for local development.
 
-Prompt history for Cursor-assisted work on this case is maintained in [`docs/prompt-log.md`](docs/prompt-log.md). Each entry records the prompt, a short summary of the assistant output, files touched, and manual follow-up notes.
+## Project layout
+
+```
+cmd/api/                       Composition root (config, DB, wiring, server)
+internal/domain/               Domain models and standings logic
+internal/repository/           Repository interfaces
+internal/repository/postgres/  PostgreSQL implementations
+internal/service/              Application services
+internal/simulation/           Match simulator
+internal/http/                 Router, middleware, health
+internal/http/v1/              v1 route registration
+internal/http/handler/         HTTP handlers
+migrations/                    SQL migrations
+docs/                          Architecture, SQL notes, prompt history
+```
 
 ## Development
 
 ```bash
 make fmt      # gofmt + goimports
-make test     # unit tests (to be added)
+make test     # unit tests
 make tidy     # go mod tidy
+make build    # build binary to bin/league-api
 ```
 
-## Deployment
+## AI-assisted development
 
-<!-- TODO: document production deployment (Docker image, env vars, migrations) -->
+Prompt history for Cursor-assisted work is in [`docs/prompt-log.md`](docs/prompt-log.md).
+
+Import [`docs/postman_collection.json`](docs/postman_collection.json) into Postman for ready-made requests (`{{base_url}}` defaults to `http://localhost:8080`).
 
 ## License
 

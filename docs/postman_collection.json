@@ -1,0 +1,193 @@
+{
+  "info": {
+    "_postman_id": "insider-one-league-api",
+    "name": "Insider One League API",
+    "description": "Football league simulation API (v1). Import into Postman and set {{base_url}} if needed (default http://localhost:8080).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "week",
+      "value": "1"
+    },
+    {
+      "key": "match_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            },
+            "description": "Liveness check."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "League",
+      "item": [
+        {
+          "name": "Reset League",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/league/reset",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "league", "reset"]
+            },
+            "description": "Reset match results, league state, and ensure fixtures exist."
+          },
+          "response": []
+        },
+        {
+          "name": "Get League Table",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/league/table",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "league", "table"]
+            },
+            "description": "Current league standings."
+          },
+          "response": []
+        },
+        {
+          "name": "Play Next Week",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/league/play-next-week",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "league", "play-next-week"]
+            },
+            "description": "Simulate all unplayed matches in the earliest remaining week."
+          },
+          "response": []
+        },
+        {
+          "name": "Play All",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/league/play-all",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "league", "play-all"]
+            },
+            "description": "Simulate every remaining unplayed week in order."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Matches",
+      "item": [
+        {
+          "name": "List Matches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/matches",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "matches"]
+            },
+            "description": "List all fixtures and results."
+          },
+          "response": []
+        },
+        {
+          "name": "List Weeks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/weeks",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "weeks"]
+            },
+            "description": "Week numbers that have fixtures."
+          },
+          "response": []
+        },
+        {
+          "name": "List Matches by Week",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/weeks/{{week}}/matches",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "weeks", "{{week}}", "matches"]
+            },
+            "description": "Matches for a single week. Set {{week}} (1–4)."
+          },
+          "response": []
+        },
+        {
+          "name": "Edit Match Result",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"home_goals\": 2,\n  \"away_goals\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/matches/{{match_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "matches", "{{match_id}}"]
+            },
+            "description": "Manually set final score. Set {{match_id}} from List Matches."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Predictions",
+      "item": [
+        {
+          "name": "Get Predictions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/predictions",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "predictions"]
+            },
+            "description": "Championship probability percentages (available after week 4 is complete)."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

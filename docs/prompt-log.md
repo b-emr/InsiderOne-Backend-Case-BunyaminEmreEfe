@@ -530,3 +530,81 @@ Copy the block below for each new entry:
 - Handlers remain in `internal/http/handler`; no business logic added to route files.
 - Consider moving handler packages under `internal/http/v1/handler` only if v2 API is introduced later.
 
+---
+
+### Update README and docs
+
+**Date/time:** 2026-05-23 (session — exact time TBD)
+
+**Full prompt:**
+> Update README.md and docs.
+>
+> Requirements:
+> - Use port 5433 in all local database examples.
+> - Include setup steps:
+>   - docker compose up -d
+>   - export DATABASE_URL
+>   - run migrations
+>   - make run
+> - Include API endpoint list.
+> - Include sample curl commands.
+> - Include explanation of architecture:
+>   - domain
+>   - service
+>   - repository
+>   - http
+>   - simulation
+> - Include SQL schema and useful queries.
+> - Mention docs/prompt-log.md as prompt history.
+> - Add this prompt to prompt-log
+
+**Cursor output summary:**
+- Rewrote `README.md` with full setup (port 5433), API table, sample `curl` flow, architecture summary, links to docs, and prompt-log reference.
+- Added `docs/architecture.md` with layer responsibilities and request-flow notes.
+- Added `docs/sql.md` with schema overview, migration commands, and useful `psql` queries.
+- Appended this prompt to `docs/prompt-log.md`.
+
+**Files changed:**
+- `README.md`
+- `docs/architecture.md` (new)
+- `docs/sql.md` (new)
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Add Postman collection under `docs/` if needed for reviewers.
+- Deployment section still TODO in README.
+
+---
+
+### Postman collection
+
+**Date/time:** 2026-05-23 (session — exact time TBD)
+
+**Full prompt:**
+> Create docs/postman_collection.json for all API endpoints.
+>
+> Include requests for:
+> - health
+> - get league table
+> - play next week
+> - play all
+> - list matches
+> - list matches by week
+> - edit match result
+> - get predictions
+> Use base URL variable: {{base_url}} with default http://localhost:8080.
+> - add this prompt to prompt-log
+
+**Cursor output summary:**
+- Created `docs/postman_collection.json` (Postman v2.1) with collection variable `base_url` defaulting to `http://localhost:8080`.
+- Added folders: Health, League (reset, table, play-next-week, play-all), Matches (list, weeks, list by week, edit result), Predictions.
+- Collection variables `week` and `match_id` for parameterized paths and edit body example JSON.
+
+**Files changed:**
+- `docs/postman_collection.json` (new)
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Import via Postman → Import → `docs/postman_collection.json`.
+- Also added Reset League and List Weeks for full v1 API parity with the router.
+
