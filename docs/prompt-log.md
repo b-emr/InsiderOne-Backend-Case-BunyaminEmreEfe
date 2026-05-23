@@ -608,3 +608,49 @@ Copy the block below for each new entry:
 - Import via Postman → Import → `docs/postman_collection.json`.
 - Also added Reset League and List Weeks for full v1 API parity with the router.
 
+---
+
+### Frontend UI roadmap
+
+**Date/time:** 2026-05-23 (session — exact time TBD)
+
+**Full prompt:**
+> Create a frontend implementation roadmap for the league simulation UI.
+>
+> Requirements:
+> - Do not implement the UI yet.
+> - Add docs/ui-roadmap.md.
+> - The UI should match the provided case screenshot conceptually:
+>   - league table
+>   - current week match results
+>   - championship predictions after week 4
+>   - Play All button
+>   - Next Week button
+> - Recommend a simple static frontend served by the Go backend.
+> - Propose web/static/index.html, styles.css, and app.js.
+> - Propose GET /api/v1/league/state as an aggregate endpoint for frontend consumption.
+> - Explain button behavior:
+>   - Play All plays all remaining weeks and refreshes state
+>   - Next Week plays the next week and refreshes state
+> - Explain prediction behavior:
+>   - before week 4, show unavailable message
+>   - week 4 and later, show percentages
+>   - after league completion, show champion/final state
+> - Include implementation phases and acceptance criteria.
+> - Update docs/prompt-log.md with this prompt, output summary, changed files, and notes.
+> - Do not change application code.
+
+**Cursor output summary:**
+- Added `docs/ui-roadmap.md` planning static UI under `web/static/` (index.html, styles.css, app.js) served by Go.
+- Documented screen sections, proposed `GET /api/v1/league/state` aggregate JSON, button flows, and prediction panel rules by season phase.
+- Defined implementation phases 0–3 with acceptance criteria and manual test checklist.
+- No application code changes.
+
+**Files changed:**
+- `docs/ui-roadmap.md` (new)
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- `LeagueService.State` exists but has no HTTP route yet; Phase 2 should add `/league/state` composer endpoint.
+- Link `docs/ui-roadmap.md` from README when UI work starts.
+

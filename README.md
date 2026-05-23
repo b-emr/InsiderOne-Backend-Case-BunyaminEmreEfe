@@ -104,7 +104,7 @@ Layered design with dependency injection from `cmd/api/main.go`:
 
 Request flow: **HTTP handler → service → repository → PostgreSQL**. Standings and predictions are computed in domain/service layers from stored match data.
 
-See [docs/architecture.md](docs/architecture.md) for more detail.
+See [docs/architecture.md](docs/architecture.md) for more detail. A planned browser UI is described in [docs/ui-roadmap.md](docs/ui-roadmap.md) (not implemented yet).
 
 ## SQL schema and queries
 
@@ -134,7 +134,7 @@ internal/http/                 Router, middleware, health
 internal/http/v1/              v1 route registration
 internal/http/handler/         HTTP handlers
 migrations/                    SQL migrations
-docs/                          Architecture, SQL notes, prompt history
+docs/                          Architecture, SQL notes, UI roadmap, prompt history
 ```
 
 ## Development
