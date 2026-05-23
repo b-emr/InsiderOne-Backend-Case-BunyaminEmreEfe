@@ -91,6 +91,8 @@ RETURNING
     ht.name,
     at.name`
 
+const matchCountSQL = `SELECT COUNT(*) FROM matches`
+
 const resetMatchesSQL = `
 UPDATE matches
 SET home_goals = NULL,
@@ -162,6 +164,15 @@ func (r *MatchRepository) UpdateMatchResult(ctx context.Context, id int64, score
 		return domain.Match{}, fmt.Errorf("update match %d: %w", id, err)
 	}
 	return match, nil
+}
+
+// Count returns the number of fixture rows.
+func (r *MatchRepository) Count(ctx context.Context) (int, error) {
+	var count int
+	if err := r.db.QueryRowContext(ctx, matchCountSQL).Scan(&count); err != nil {
+		return 0, fmt.Errorf("count matches: %w", err)
+	}
+	return count, nil
 }
 
 // ResetAll clears all match results.

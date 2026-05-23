@@ -1016,3 +1016,37 @@ Copy the block below for each new entry:
 - Existing databases with the old 4-week fixture layout should reset the league to replace fixtures.
 - Static UI still references week 4 for predictions copy; not changed per request.
 
+---
+
+## Prompt 27 — League reset functionality
+
+**User prompt:**
+> Implement league reset functionality.
+>
+> Requirements:
+> - Add or complete endpoint: POST /api/v1/league/reset
+> - Reset behavior: clear results, unplayed matches, null goals, initial week, preserve teams, preserve/regenerate 6-week schedule, initial league state
+> - League table all zeros after reset
+> - Predictions not visible before week 4 after reset
+> - Service-level tests; repository tests if project has them
+> - Thin handlers; update README and prompt-log
+
+**Cursor output summary:**
+- Completed `LeagueService.Reset`: preserves fixtures when 12 matches exist (`ResetAll`), otherwise `ReplaceFixtures`; always `ResetLeagueState` to week 1.
+- Added `MatchRepository.Count` and postgres implementation; handler `POST /api/v1/league/reset` already wired.
+- Added service tests (`league_service_reset_test.go`) for zeroed standings, initial state, cleared results, preserve vs regenerate paths, predictions unavailable after reset.
+- Added handler test `league_reset_test.go`. No new postgres repository test package (none existed).
+
+**Files changed:**
+- `internal/service/league_service.go`
+- `internal/service/league_service_test.go`
+- `internal/service/league_service_reset_test.go` (new)
+- `internal/repository/match.go`
+- `internal/repository/postgres/match.go`
+- `internal/http/handler/league_reset_test.go` (new)
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- First run after migrate still requires one reset to create fixtures when the matches table is empty.
+

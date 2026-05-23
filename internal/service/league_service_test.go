@@ -82,6 +82,10 @@ func (f *fakeMatchRepo) ResetAll(context.Context) error {
 	return nil
 }
 
+func (f *fakeMatchRepo) Count(context.Context) (int, error) {
+	return len(f.matches), nil
+}
+
 type fakeLeagueRepo struct {
 	state     domain.LeagueState
 	replaceFn func(teams []domain.Team, seed int64) error
@@ -256,26 +260,32 @@ func TestLeagueService_PlayNextWeek_NoUnplayed(t *testing.T) {
 }
 
 func TestLeagueService_Reset(t *testing.T) {
-	hg, ag := 2, 0
-	matches := []domain.Match{
-		{ID: 1, Week: 1, HomeTeamID: 1, AwayTeamID: 2, HomeGoals: &hg, AwayGoals: &ag, Status: domain.MatchStatusPlayed},
+	teams := []domain.Team{
+		{ID: 1, Name: "Arsenal"},
+		{ID: 2, Name: "Chelsea"},
+		{ID: 3, Name: "Liverpool"},
+		{ID: 4, Name: "Manchester City"},
 	}
+	hg, ag := 2, 0
+	matches := make([]domain.Match, domain.TotalMatches)
+	matches[0] = domain.Match{
+		ID: 1, Week: 1, HomeTeamID: 1, AwayTeamID: 2,
+		HomeGoals: &hg, AwayGoals: &ag, Status: domain.MatchStatusPlayed,
+	}
+	for i := 1; i < domain.TotalMatches; i++ {
+		matches[i] = domain.Match{
+			ID: int64(i + 1), Week: i/domain.MatchesPerWeek + 1,
+			HomeTeamID: 1, AwayTeamID: 2, Status: domain.MatchStatusScheduled,
+		}
+	}
+
 	matchRepo := &fakeMatchRepo{matches: matches}
 	leagueRepo := &fakeLeagueRepo{
 		state: domain.LeagueState{CurrentWeek: 3, CompletedWeeks: 2, IsComplete: false},
-		replaceFn: func(_ []domain.Team, seed int64) error {
-			if seed != 99 {
-				t.Fatalf("expected seed 99, got %d", seed)
-			}
-			matchRepo.matches = []domain.Match{
-				{ID: 1, Week: 1, HomeTeamID: 1, AwayTeamID: 2, Status: domain.MatchStatusScheduled},
-			}
-			return nil
-		},
 	}
 
 	svc := NewLeagueService(
-		&fakeTeamRepo{teams: []domain.Team{{ID: 1}, {ID: 2}, {ID: 3}, {ID: 4}}},
+		&fakeTeamRepo{teams: teams},
 		matchRepo,
 		leagueRepo,
 		&fakeSimulator{},

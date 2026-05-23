@@ -70,7 +70,7 @@ Base URL: `http://localhost:8080`
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/health` | Liveness check |
-| POST | `/api/v1/league/reset` | Reset league, results, and state |
+| POST | `/api/v1/league/reset` | Clear results, reset to week 1, preserve or regenerate 6-week fixtures |
 | GET | `/api/v1/league/state` | Frontend aggregate: standings, week matches, predictions, champion |
 | GET | `/api/v1/league/table` | League standings |
 | POST | `/api/v1/league/play-next-week` | Simulate the next unplayed week |
@@ -89,6 +89,9 @@ export DATABASE_URL="postgres://league:league@localhost:5433/league?sslmode=disa
 
 # Health
 curl "$BASE_URL/health"
+
+# Reset league (clears scores, week 1, standings at zero)
+curl -X POST "$BASE_URL/api/v1/league/reset"
 
 # League state (UI aggregate)
 curl "$BASE_URL/api/v1/league/state"
@@ -109,7 +112,18 @@ curl "$BASE_URL/api/v1/matches"
 curl "$BASE_URL/api/v1/predictions"
 ```
 
-Typical API flow: `POST /league/reset` → `play-next-week` (repeat) or `play-all` → `GET /league/table` → after four weeks complete, `GET /predictions`.
+Typical API flow: `POST /league/reset` → `play-next-week` (repeat) or `play-all` → `GET /league/table` → after six weeks complete, `GET /predictions`.
+
+### Reset behavior
+
+`POST /api/v1/league/reset`:
+
+- Clears all match results (`status = scheduled`, goals `NULL`)
+- Resets `league_state` to week 1 with zero completed weeks
+- Keeps all teams unchanged
+- Preserves the existing 12-match schedule when present; otherwise generates a new valid 6-week schedule (`SIMULATION_SEED`)
+- After reset, `GET /api/v1/league/table` shows every team with zero played/won/drawn/lost/goals/points
+- Predictions remain unavailable until enough weeks are completed (before week 4 immediately after reset)
 
 Import [`docs/postman_collection.json`](docs/postman_collection.json) for a full Postman collection (`{{base_url}}` defaults to `http://localhost:8080`).
 

@@ -13,4 +13,5 @@ type MatchRepository interface {
 	GetByID(ctx context.Context, id int64) (domain.Match, error)
 	UpdateResult(ctx context.Context, id int64, score domain.Score) (domain.Match, error)
 	ResetAll(ctx context.Context) error
+	Count(ctx context.Context) (int, error)
 }
