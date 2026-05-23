@@ -67,39 +67,57 @@
     els.weekLabel.textContent = "Week " + week + " of 4";
   }
 
+  function showTableLoading() {
+    els.tableContainer.innerHTML = '<p class="state-loading">Loading standings…</p>';
+  }
+
+  function showTableError(message) {
+    els.tableContainer.innerHTML =
+      '<p class="state-error">' + escapeHTML(message) + "</p>";
+  }
+
   function renderTable(standings) {
     if (!standings || standings.length === 0) {
-      els.tableContainer.innerHTML = '<p class="empty">No standings yet.</p>';
+      els.tableContainer.innerHTML =
+        '<p class="state-empty">No standings yet.</p>';
       return;
     }
 
     const rows = standings
-      .map(function (row) {
-        const leader = row.Rank === 1 ? " leader" : "";
+      .map(function (row, index) {
+        const leaderClass = index === 0 ? " leader" : "";
         return (
-          "<tr class=\"" + leader + "\">" +
-          "<td class=\"num\">" + row.Rank + "</td>" +
-          "<td>" + escapeHTML(row.TeamName) + "</td>" +
-          "<td class=\"num\">" + row.Played + "</td>" +
-          "<td class=\"num\">" + row.Won + "</td>" +
-          "<td class=\"num\">" + row.Drawn + "</td>" +
-          "<td class=\"num\">" + row.Lost + "</td>" +
-          "<td class=\"num\">" + row.GoalsFor + "</td>" +
-          "<td class=\"num\">" + row.GoalsAgainst + "</td>" +
-          "<td class=\"num\">" + row.GoalDiff + "</td>" +
-          "<td class=\"num\">" + row.Points + "</td>" +
+          "<tr class=\"league-row" + leaderClass + "\">" +
+          "<td class=\"col-team\">" + escapeHTML(row.TeamName) + "</td>" +
+          "<td class=\"col-num col-pts\">" + row.Points + "</td>" +
+          "<td class=\"col-num\">" + row.Played + "</td>" +
+          "<td class=\"col-num\">" + row.Won + "</td>" +
+          "<td class=\"col-num\">" + row.Drawn + "</td>" +
+          "<td class=\"col-num\">" + row.Lost + "</td>" +
+          "<td class=\"col-num\">" + formatGoalDiff(row.GoalDiff) + "</td>" +
           "</tr>"
         );
       })
       .join("");
 
     els.tableContainer.innerHTML =
-      "<table>" +
+      '<div class="table-wrap">' +
+      '<table class="league-table">' +
       "<thead><tr>" +
-      "<th>#</th><th>Team</th><th>PL</th><th>W</th><th>D</th><th>L</th>" +
-      "<th>GF</th><th>GA</th><th>GD</th><th>Pts</th>" +
+      "<th>Team</th>" +
+      "<th class=\"col-num\">PTS</th>" +
+      "<th class=\"col-num\">P</th>" +
+      "<th class=\"col-num\">W</th>" +
+      "<th class=\"col-num\">D</th>" +
+      "<th class=\"col-num\">L</th>" +
+      "<th class=\"col-num\">GD</th>" +
       "</tr></thead>" +
-      "<tbody>" + rows + "</tbody></table>";
+      "<tbody>" + rows + "</tbody></table></div>";
+  }
+
+  function formatGoalDiff(value) {
+    if (value > 0) return "+" + value;
+    return String(value);
   }
 
   function renderMatches(matches) {
@@ -187,10 +205,12 @@
   async function loadState() {
     setLoading(true);
     showStatus("");
+    showTableLoading();
     try {
       const state = await fetchJSON(API.state);
       renderState(state);
     } catch (err) {
+      showTableError("Could not load league table.");
       showStatus("Failed to load league state: " + err.message, true);
     } finally {
       setLoading(false);

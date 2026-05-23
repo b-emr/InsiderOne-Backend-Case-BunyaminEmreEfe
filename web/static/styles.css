@@ -1,13 +1,16 @@
 :root {
-  --bg: #0f1419;
-  --panel: #1a2332;
-  --border: #2d3a4d;
-  --text: #e8eef5;
-  --muted: #8b9cb3;
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
-  --success: #22c55e;
-  --warning: #f59e0b;
+  --bg: #eef1f5;
+  --panel: #ffffff;
+  --border: #d8dee6;
+  --text: #1a1f2e;
+  --muted: #5c6578;
+  --accent: #1e4fd8;
+  --accent-hover: #163ea8;
+  --success: #15803d;
+  --error: #b91c1c;
+  --error-bg: #fef2f2;
+  --table-header: #f3f5f8;
+  --leader-bg: #f0f6ff;
 }
 
 * {
@@ -55,7 +58,7 @@ body {
 
 .btn {
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 0.6rem 1.2rem;
   font-size: 0.95rem;
   font-weight: 600;
@@ -89,31 +92,51 @@ body {
 
 .status-message {
   padding: 0.75rem 1rem;
-  border-radius: 8px;
+  border-radius: 6px;
   margin-bottom: 1rem;
-  background: #1e293b;
+  background: var(--panel);
   border: 1px solid var(--border);
 }
 
 .status-message.error {
-  border-color: #ef4444;
-  color: #fca5a5;
+  border-color: var(--error);
+  color: var(--error);
+  background: var(--error-bg);
 }
 
 .panel {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 1.25rem;
   margin-bottom: 1.25rem;
 }
 
+.panel-league {
+  border-width: 2px;
+}
+
 .panel h2 {
   margin: 0 0 1rem;
-  font-size: 1.1rem;
+  font-size: 0.95rem;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.state-loading,
+.state-empty {
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  margin: 0;
+  padding: 0.5rem 0;
+}
+
+.state-error {
+  color: var(--error);
+  margin: 0;
+  padding: 0.75rem;
+  background: var(--error-bg);
+  border: 1px solid #fecaca;
+  border-radius: 6px;
 }
 
 .loading,
@@ -124,40 +147,58 @@ body {
 }
 
 .champion-banner {
-  background: #14532d;
-  border: 1px solid var(--success);
-  color: #bbf7d0;
+  background: #ecfdf5;
+  border: 1px solid #86efac;
+  color: var(--success);
   padding: 0.75rem 1rem;
-  border-radius: 8px;
+  border-radius: 6px;
   margin-bottom: 1rem;
   font-weight: 600;
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
+.table-wrap {
+  overflow-x: auto;
 }
 
-th,
-td {
-  padding: 0.5rem 0.75rem;
-  text-align: left;
+.league-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.league-table th,
+.league-table td {
+  padding: 0.65rem 0.75rem;
   border-bottom: 1px solid var(--border);
 }
 
-th {
+.league-table thead th {
+  background: var(--table-header);
   color: var(--muted);
+  font-weight: 700;
+  font-size: 0.75rem;
+  letter-spacing: 0.03em;
+}
+
+.league-table .col-team {
   font-weight: 600;
-  font-size: 0.8rem;
-  text-transform: uppercase;
+  text-align: left;
 }
 
-td.num {
+.league-table .col-num {
   text-align: center;
+  width: 3rem;
 }
 
-tr.leader td:first-child {
+.league-table .col-pts {
+  font-weight: 700;
+}
+
+.league-table tr.leader {
+  background: var(--leader-bg);
+}
+
+.league-table tr.leader .col-team {
   font-weight: 700;
 }
 

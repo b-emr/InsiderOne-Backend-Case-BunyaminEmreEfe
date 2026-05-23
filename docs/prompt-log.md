@@ -758,3 +758,45 @@ Copy the block below for each new entry:
 - Run `make run` from repo root so `web/static` resolves relative to cwd.
 - Consider `go:embed` if binary is run from another working directory.
 
+---
+
+### League table frontend rendering
+
+**Date/time:** 2026-05-23 (session — exact time TBD)
+
+**Full prompt:**
+> Implement league table rendering in the static frontend.
+>
+> Requirements:
+> - In web/static/app.js, fetch GET /api/v1/league/state on page load.
+> - Render the standings into the League Table panel.
+> - Columns should include:
+>   - Team
+>   - PTS
+>   - P
+>   - W
+>   - D
+>   - L
+>   - GD
+> - Keep table order exactly as returned by the backend.
+> - Add loading and error states.
+> - Do not hardcode teams.
+> - Do not add any frontend framework.
+> - Keep styles simple and close to the case screenshot: table-focused, readable, three-panel layout.
+> - Update docs/prompt-log.md with this prompt, output summary, changed files, and notes.
+
+**Cursor output summary:**
+- Refactored `renderTable` in `web/static/app.js` to show Team, PTS, P, W, D, L, GD in backend order (no client sort).
+- Added `showTableLoading` and `showTableError` for panel-specific loading/error states; `loadState` fetches `/api/v1/league/state` on load.
+- Updated `styles.css` to a light, table-focused layout with `.league-table`, leader row highlight, and three-panel readability.
+- Added `panel-league` class on the league table section in `index.html`.
+
+**Files changed:**
+- `web/static/app.js`
+- `web/static/styles.css`
+- `web/static/index.html`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Match and prediction panels still use prior rendering; dedicated loading/error per panel can follow same pattern.
+
