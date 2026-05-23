@@ -492,3 +492,41 @@ Copy the block below for each new entry:
 - Run with `source .env`, `make docker-up`, `make migrate`, then `make run`.
 - Map service validation errors to HTTP 4xx in handlers as a follow-up if desired.
 
+---
+
+### Refactor HTTP application structure
+
+**Date/time:** 2026-05-23 (session — exact time TBD)
+
+**Full prompt:**
+> Refactor HTTP application structure without changing business logic.
+>
+> Target structure:
+> - Keep main.go in cmd/api/main.go as the composition root.
+> - Move route registration into internal/http and internal/http/v1.
+> - main.go should only load config, connect database, create repositories, create services, build router, and start the server.
+> - Use /api/v1 as the API prefix.
+> - Keep handlers thin.
+> - Do not put business logic in main.go or route files.
+> - Preserve existing endpoints.
+> - Update README endpoint examples if paths change.
+> - Update docs/prompt-log.md with this prompt, output summary, changed files, and notes.
+> - Add this prompt to prompt-log
+
+**Cursor output summary:**
+- Split route registration: `internal/http/router.go` owns middleware, `/health`, and mounts `/api/v1`; `internal/http/v1/routes.go` registers all v1 endpoints via `RegisterRoutes`.
+- Extracted `/health` handler to `internal/http/health.go`.
+- `cmd/api/main.go` unchanged in responsibility (composition root only); endpoint paths preserved under `/api/v1`.
+- Updated README project layout; API path table unchanged.
+
+**Files changed:**
+- `internal/http/router.go`
+- `internal/http/health.go` (new)
+- `internal/http/v1/routes.go` (new)
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Handlers remain in `internal/http/handler`; no business logic added to route files.
+- Consider moving handler packages under `internal/http/v1/handler` only if v2 API is introduced later.
+

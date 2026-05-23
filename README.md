@@ -4,7 +4,7 @@ Go backend for a 4-team football league simulation with REST API, PostgreSQL per
 
 ## Status
 
-Domain standings logic and PostgreSQL repositories are implemented. Service layer and API wiring are pending.
+Domain, repositories, services, and API wiring are implemented.
 
 ## Requirements
 
@@ -56,7 +56,9 @@ internal/repository/  Repository interfaces
 internal/repository/postgres/  PostgreSQL implementations
 internal/service/     Service interfaces
 internal/simulation/  Match simulation interface
-internal/http/        Chi router and thin handlers
+internal/http/        HTTP router, middleware, health check
+internal/http/v1/       v1 route registration
+internal/http/handler/  Thin HTTP handlers
 migrations/           SQL schema
 docs/                 Additional documentation (Postman, deployment)
 ```
