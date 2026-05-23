@@ -456,3 +456,39 @@ Copy the block below for each new entry:
 - Wire `NewPredictionService` in `main.go` with shared simulator and seed from config when exposing `/predictions`.
 - Consider exposing iteration count via env only if product asks (not added to avoid new config).
 
+---
+
+### Wire dependencies in main.go
+
+**Date/time:** 2026-05-23 (session — exact time TBD)
+
+**Full prompt:**
+> Wire real dependencies in cmd/api/main.go.
+>
+> Requirements:
+> - Read config from environment variables.
+> - Open PostgreSQL connection using DATABASE_URL.
+> - Ping database on startup.
+> - Create repositories.
+> - Create simulator.
+> - Create services.
+> - Inject services into HTTP handlers.
+> - Keep graceful shutdown.
+> - Ensure /health works.
+> - Ensure non-health endpoints no longer return 503 when database is available.
+> - Add this prompt to prompt-log
+
+**Cursor output summary:**
+- Updated `cmd/api/main.go` to load config, open PostgreSQL via `postgres.Open` (ping on connect), and `defer db.Close()`.
+- Wired `TeamRepository`, `MatchRepository`, `LeagueRepository`, shared `StrengthSimulator`, and `LeagueService`, `MatchService`, `PredictionService` into `handler.NewHandlers`.
+- Preserved graceful HTTP shutdown; `/health` remains independent of services in the router.
+- API endpoints use real services when the database is reachable (no more nil-service 503).
+
+**Files changed:**
+- `cmd/api/main.go`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Run with `source .env`, `make docker-up`, `make migrate`, then `make run`.
+- Map service validation errors to HTTP 4xx in handlers as a follow-up if desired.
+

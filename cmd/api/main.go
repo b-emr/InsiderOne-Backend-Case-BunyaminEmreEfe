@@ -12,6 +12,9 @@ import (
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/config"
 	httpapi "github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/http"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/http/handler"
+	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/repository/postgres"
+	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/service"
+	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/simulation"
 )
 
 func main() {
@@ -20,8 +23,27 @@ func main() {
 		log.Fatalf("config: %v", err)
 	}
 
-	// Service implementations will be wired here in a later iteration.
-	h := handler.NewHandlers(nil, nil, nil)
+	startupCtx, startupCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer startupCancel()
+
+	db, err := postgres.Open(startupCtx, cfg.DSN())
+	if err != nil {
+		log.Fatalf("database: %v", err)
+	}
+	defer db.Close()
+	log.Println("database: connected")
+
+	teamRepo := postgres.NewTeamRepository(db)
+	matchRepo := postgres.NewMatchRepository(db)
+	leagueRepo := postgres.NewLeagueRepository(db)
+
+	sim := simulation.NewStrengthSimulator()
+
+	leagueSvc := service.NewLeagueService(teamRepo, matchRepo, leagueRepo, sim, cfg.SimSeed)
+	matchSvc := service.NewMatchService(matchRepo, teamRepo, leagueRepo)
+	predictionSvc := service.NewPredictionService(teamRepo, matchRepo, leagueRepo, sim, 0, cfg.SimSeed)
+
+	h := handler.NewHandlers(leagueSvc, matchSvc, predictionSvc)
 	router := httpapi.NewRouter(h)
 
 	srv := &http.Server{
@@ -42,9 +64,9 @@ func main() {
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if err := srv.Shutdown(ctx); err != nil {
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer shutdownCancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
 		log.Printf("shutdown: %v", err)
 	}
 }
