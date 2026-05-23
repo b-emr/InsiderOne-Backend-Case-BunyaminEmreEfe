@@ -54,6 +54,9 @@ Open **http://localhost:8080** after `make run`. The page loads league state fro
 
 - **Next Week** (under Match Results) — calls `POST /api/v1/league/play-next-week`, simulates the next unplayed week, then refreshes the page state. Disabled while a request is in flight or when the season is complete.
 - **Play All** (under League Table) — calls `POST /api/v1/league/play-all`, simulates every remaining week in order, then refreshes. Disabled while a request is in flight or when the season is complete.
+- **Reset League** (under Championship Predictions) — calls `POST /api/v1/league/reset`, clears all results, returns to week 1 with zeroed standings, and reloads state from `GET /api/v1/league/state`. All three action buttons are disabled while any request is in flight; **Reset League** stays enabled when the season is complete so you can start over.
+
+After a successful reset, the UI shows week 1, unplayed fixtures (`vs`), zeroed league table rows, and the predictions unavailable message (*Predictions will be available after week 4.*). **Play All** and **Next Week** are re-enabled.
 
 ### Predictions
 

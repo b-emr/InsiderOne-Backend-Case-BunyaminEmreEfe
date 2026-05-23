@@ -146,6 +146,23 @@ body {
   border-color: #dde3ec;
 }
 
+.btn-reset {
+  background: var(--panel);
+  color: var(--error);
+  border: 1px solid #fecaca;
+}
+
+.btn-reset:hover:not(:disabled) {
+  background: var(--error-bg);
+  border-color: var(--error);
+}
+
+.btn-reset:disabled {
+  background: #f3f5f8;
+  color: #d1a3a3;
+  border-color: #e8d4d4;
+}
+
 .status-message {
   padding: 0.75rem 1rem;
   border-radius: 6px;

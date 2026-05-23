@@ -1,6 +1,7 @@
 (function () {
   const API = {
     state: "/api/v1/league/state",
+    reset: "/api/v1/league/reset",
     playNextWeek: "/api/v1/league/play-next-week",
     playAll: "/api/v1/league/play-all",
   };
@@ -14,6 +15,7 @@
     predictionsContainer: document.getElementById("predictions-container"),
     btnNextWeek: document.getElementById("btn-next-week"),
     btnPlayAll: document.getElementById("btn-play-all"),
+    btnReset: document.getElementById("btn-reset"),
   };
 
   let loading = false;
@@ -22,6 +24,7 @@
     loading = isLoading;
     els.btnNextWeek.disabled = isLoading;
     els.btnPlayAll.disabled = isLoading;
+    els.btnReset.disabled = isLoading;
   }
 
   function showStatus(message, isError) {
@@ -282,9 +285,10 @@
   }
 
   function updateButtons(state) {
-    const disabled = loading || state.is_finished;
-    els.btnNextWeek.disabled = disabled;
-    els.btnPlayAll.disabled = disabled;
+    const seasonOver = state.is_finished;
+    els.btnNextWeek.disabled = loading || seasonOver;
+    els.btnPlayAll.disabled = loading || seasonOver;
+    els.btnReset.disabled = loading;
   }
 
   function renderState(state) {
@@ -340,8 +344,22 @@
     }
   }
 
+  async function resetLeague() {
+    setLoading(true);
+    showStatus("");
+    try {
+      await fetchJSON(API.reset, { method: "POST" });
+      await loadState();
+      showStatus("League reset.");
+    } catch (err) {
+      showStatus("Reset failed: " + err.message, true);
+      setLoading(false);
+    }
+  }
+
   els.btnNextWeek.addEventListener("click", playNextWeek);
   els.btnPlayAll.addEventListener("click", playAll);
+  els.btnReset.addEventListener("click", resetLeague);
 
   loadState();
 })();

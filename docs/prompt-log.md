@@ -1050,3 +1050,38 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - First run after migrate still requires one reset to create fixtures when the matches table is empty.
 
+---
+
+## Prompt 28 — Reset League button in static frontend
+
+**User prompt:**
+> Add a Reset League button to the static frontend.
+>
+> Requirements:
+> - Add a third button to the UI.
+> - Button label should be "Reset League".
+> - When clicked, it should call POST /api/v1/league/reset
+> - After successful reset, reload league state using GET /api/v1/league/state
+> - Reset League behavior in UI: clear played results, week 1, predictions unavailable message, re-enable Play All and Next Week
+> - Disable all action buttons while reset request is running
+> - Show clear error message if reset fails
+> - Do not use frontend frameworks
+> - Update README UI section
+> - Update docs/prompt-log.md
+
+**Cursor output summary:**
+- Added **Reset League** button under the Championship Predictions panel in `index.html`.
+- Wired `resetLeague()` in `app.js`: `POST /api/v1/league/reset` then `loadState()`; disables all three buttons during requests; shows success/error via status banner.
+- `updateButtons` keeps Reset enabled when season is complete; Play All / Next Week re-enable after reset via fresh state.
+- Added `.btn-reset` styles; updated README Web UI buttons section.
+
+**Files changed:**
+- `web/static/index.html`
+- `web/static/app.js`
+- `web/static/styles.css`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Existing `renderState` / `renderPredictions` handle post-reset UI (week 1, vs fixtures, predictions message) without extra logic.
+
