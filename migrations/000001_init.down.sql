@@ -1,0 +1,4 @@
+DROP TABLE IF EXISTS league_state;
+DROP TABLE IF EXISTS matches;
+DROP TYPE IF EXISTS match_status;
+DROP TABLE IF EXISTS teams;
