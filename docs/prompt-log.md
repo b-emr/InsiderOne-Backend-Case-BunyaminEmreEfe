@@ -868,3 +868,42 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Backend exposes predictions only after all four weeks are completed (`completed_weeks >= 4`); during week 4 in progress the panel may still show the unavailable message until week 4 finishes.
 
+---
+
+## Prompt 24 — Static frontend UI polish
+
+**User prompt:**
+> Polish the static frontend UI to better match the case screenshot.
+>
+> Requirements:
+> - Keep plain HTML, CSS, and vanilla JavaScript.
+> - Use a centered page container.
+> - Use a three-panel layout on desktop:
+>   - League Table
+>   - Match Results
+>   - Predictions
+> - Put Play All button under the League Table area.
+> - Put Next Week button under the Match Results area or aligned to the right, similar to the screenshot.
+> - Add clear panel titles.
+> - Improve table spacing, borders, and readability.
+> - Make the layout responsive for smaller screens by stacking panels vertically.
+> - Add subtle disabled button styling.
+> - Do not change backend logic.
+> - Do not add external CSS libraries.
+> - Update docs/prompt-log.md with this prompt, output summary, changed files, and notes.
+
+**Cursor output summary:**
+- Restructured `index.html` into a centered `.dashboard` CSS grid with three side-by-side panels on desktop.
+- Moved **Play All** under the League Table panel (centered) and **Next Week** under Match Results (right-aligned).
+- Added `.panel-title` with bottom border; improved table borders via `.table-wrap`, tighter cell padding, uppercase headers, and leader-row highlight consistency.
+- Responsive breakpoints at 960px and 480px stack panels vertically and expand buttons to full width on small screens.
+- Enhanced disabled button styles for primary/secondary variants without changing `app.js` logic.
+
+**Files changed:**
+- `web/static/index.html`
+- `web/static/styles.css`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- No backend or `app.js` changes; button IDs unchanged so existing handlers continue to work.
+

@@ -9,38 +9,40 @@
 <body>
   <div class="page">
     <header class="header">
-      <div>
-        <h1>Football League Simulation</h1>
-        <p id="week-label" class="subtitle">Loading…</p>
-      </div>
-      <div class="actions">
-        <button id="btn-next-week" type="button" class="btn btn-primary">Next Week</button>
-        <button id="btn-play-all" type="button" class="btn btn-secondary">Play All</button>
-      </div>
+      <h1>Football League Simulation</h1>
+      <p id="week-label" class="subtitle">Loading…</p>
     </header>
 
     <p id="status-message" class="status-message" hidden></p>
 
-    <section class="panel panel-league">
-      <h2>League Table</h2>
-      <div id="table-container">
-        <p class="loading">Loading standings…</p>
-      </div>
-    </section>
+    <div class="dashboard">
+      <section class="panel panel-league">
+        <h2 class="panel-title">League Table</h2>
+        <div id="table-container">
+          <p class="state-loading">Loading standings…</p>
+        </div>
+        <div class="panel-actions panel-actions-center">
+          <button id="btn-play-all" type="button" class="btn btn-secondary">Play All</button>
+        </div>
+      </section>
 
-    <section class="panel panel-matches">
-      <h2 id="matches-title">Match Results</h2>
-      <div id="matches-container">
-        <p class="state-loading">Loading matches…</p>
-      </div>
-    </section>
+      <section class="panel panel-matches">
+        <h2 id="matches-title" class="panel-title">Match Results</h2>
+        <div id="matches-container">
+          <p class="state-loading">Loading matches…</p>
+        </div>
+        <div class="panel-actions panel-actions-right">
+          <button id="btn-next-week" type="button" class="btn btn-primary">Next Week</button>
+        </div>
+      </section>
 
-    <section class="panel panel-predictions">
-      <h2>Championship Predictions</h2>
-      <div id="predictions-container">
-        <p class="state-loading">Loading predictions…</p>
-      </div>
-    </section>
+      <section class="panel panel-predictions">
+        <h2 class="panel-title">Championship Predictions</h2>
+        <div id="predictions-container">
+          <p class="state-loading">Loading predictions…</p>
+        </div>
+      </section>
+    </div>
   </div>
 
   <script src="/static/app.js"></script>
