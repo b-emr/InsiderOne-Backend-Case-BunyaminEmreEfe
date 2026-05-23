@@ -907,3 +907,48 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - No backend or `app.js` changes; button IDs unchanged so existing handlers continue to work.
 
+---
+
+## Prompt 25 — README update for completed backend and UI
+
+**User prompt:**
+> Update README.md for the completed backend and static UI.
+>
+> Requirements:
+> - Use DATABASE_URL with port 5433 everywhere:
+>   postgres://league:league@localhost:5433/league?sslmode=disable
+> - Include setup steps:
+>   - docker compose up -d
+>   - export DATABASE_URL
+>   - run migration
+>   - make run
+> - Include UI usage:
+>   - open http://localhost:8080
+>   - explain Play All
+>   - explain Next Week
+>   - explain predictions after week 4
+> - Include API endpoint list.
+> - Include sample curl commands for:
+>   - health
+>   - league state
+>   - league table
+>   - play next week
+>   - play all
+>   - matches
+>   - predictions
+> - Include project architecture summary.
+> - Include database schema/migration note.
+> - Mention docs/prompt-log.md and docs/ui-roadmap.md.
+> - Update docs/prompt-log.md with this prompt, output summary, changed files, and notes.
+> - Do not change application code.
+
+**Cursor output summary:**
+- Rewrote `README.md` for the completed backend + static UI: setup with port **5433** `DATABASE_URL`, UI panel/button/prediction behavior, full v1 endpoint table, requested `curl` samples, architecture summary, migration/schema notes, and links to `docs/prompt-log.md`, `docs/ui-roadmap.md`, and related docs.
+
+**Files changed:**
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- No application code changes; documentation only.
+
