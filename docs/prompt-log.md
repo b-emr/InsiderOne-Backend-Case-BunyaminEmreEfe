@@ -136,3 +136,48 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Append a new entry after each meaningful AI-assisted change.
 - Paste the full prompt verbatim; keep summaries factual and brief.
+
+---
+
+### Domain league standing calculation
+
+**Date/time:** 2026-05-23 (session — exact time TBD)
+
+**Full prompt:**
+> Implement domain-level league standing calculation.
+>
+> Requirements:
+> - Add pure domain/service logic to calculate standings from teams and played matches.
+> - Do not use database or HTTP in this step.
+> - Premier League-like rules:
+>   - win = 3 points
+>   - draw = 1 point
+>   - loss = 0 points
+>   - ranking by points, goal difference, goals for, then team name
+> - Include played, won, drawn, lost, goals_for, goals_against, goal_difference, points.
+> - Ignore unplayed matches.
+> - Add table-driven unit tests covering:
+>   - win/loss
+>   - draw
+>   - multiple matches
+>   - ranking tie-breakers
+>   - unplayed matches ignored
+> - Keep handlers unchanged.
+
+**Cursor output summary:**
+- Added `Match.IsPlayed()` and `CalculateStandings(teams, matches)` in `internal/domain/standings.go`.
+- Pure domain logic: accumulates stats from played matches only; initializes all teams; assigns ranks after sort.
+- Sort order: points (desc), goal difference (desc), goals for (desc), team name (asc).
+- Added table-driven tests in `internal/domain/standings_test.go` for win/loss, draw, multiple matches, tie-breakers (points, GD, GF, name), and unplayed matches ignored.
+- HTTP handlers unchanged; no database usage.
+- All domain tests pass (`go test ./internal/domain/ -v`).
+
+**Files changed:**
+- `internal/domain/standings.go` (new)
+- `internal/domain/standings_test.go` (new)
+
+**Manual follow-up notes:**
+- Wire `CalculateStandings` into `LeagueService.Table` when service layer is implemented.
+- Premier League head-to-head tiebreaker not implemented (case specifies points, GD, GF, name only).
+- Result-editing and prediction tests still pending per AGENTS.md.
+

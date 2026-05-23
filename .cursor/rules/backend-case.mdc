@@ -12,3 +12,25 @@ Important:
 - Prefer deterministic, testable domain logic.
 - Add tests before or together with implementation.
 - Do not over-engineer.
+
+## Prompt Logging Rule
+
+After every significant prompt-driven change, update `docs/prompt-log.md`.
+
+Each entry must include:
+- Date/time placeholder
+- Prompt title
+- Full user prompt or concise prompt summary
+- Cursor output summary
+- Files changed
+- Manual follow-up notes
+
+Use this format:
+
+```md
+## YYYY-MM-DD HH:mm — Prompt title
+
+### Prompt
+
+```text
+Full prompt text or concise prompt summary here.
