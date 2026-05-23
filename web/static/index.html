@@ -48,6 +48,19 @@
     </div>
   </div>
 
+  <div id="team-modal" class="team-modal" hidden aria-hidden="true">
+    <div class="team-modal-backdrop" data-team-modal-close></div>
+    <div class="team-modal-panel" role="dialog" aria-modal="true" aria-labelledby="team-modal-title">
+      <header class="team-modal-header">
+        <h2 id="team-modal-title" class="team-modal-title">Team Details</h2>
+        <button id="team-modal-close" type="button" class="team-modal-close" aria-label="Close team details">&times;</button>
+      </header>
+      <div id="team-modal-body" class="team-modal-body">
+        <p class="state-loading">Loading team details…</p>
+      </div>
+    </div>
+  </div>
+
   <script src="/static/app.js"></script>
 </body>
 </html>

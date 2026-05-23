@@ -1154,3 +1154,35 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - UI can call `GET /api/v1/teams/{id}` when a standings row is clicked; use `team_id` from `/league/state`.
+
+---
+
+## Prompt 31 — Team detail viewing in static frontend
+
+**User prompt:**
+> Add team detail viewing to the static frontend.
+>
+> Requirements:
+> - Clickable league table rows using team_id from league state
+> - GET /api/v1/teams/{id} on click
+> - Modal/panel with team fields, statistics, matches
+> - Dynamic field rendering, loading/error states
+> - No frontend frameworks; update README and prompt-log
+
+**Cursor output summary:**
+- Added team detail modal markup to `index.html`.
+- League table rows are clickable (`data-team-id` from `team_id` / `TeamID`); keyboard accessible (Enter/Space).
+- `loadTeamDetail` fetches `GET /api/v1/teams/{id}` with loading and error states in the modal.
+- Profile, standing, and match sections render API keys dynamically via shared field helpers.
+- Modal closes via backdrop, close button, or Escape; styles match existing panel/table design.
+- README Web UI section documents team detail interaction.
+
+**Files changed:**
+- `web/static/index.html`
+- `web/static/app.js`
+- `web/static/styles.css`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Restart `make run` and click a team in the league table to verify the modal.

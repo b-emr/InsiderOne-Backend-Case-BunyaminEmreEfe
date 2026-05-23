@@ -1,6 +1,9 @@
 (function () {
   const API = {
     state: "/api/v1/league/state",
+    team: function (id) {
+      return "/api/v1/teams/" + id;
+    },
     reset: "/api/v1/league/reset",
     playNextWeek: "/api/v1/league/play-next-week",
     playAll: "/api/v1/league/play-all",
@@ -16,9 +19,14 @@
     btnNextWeek: document.getElementById("btn-next-week"),
     btnPlayAll: document.getElementById("btn-play-all"),
     btnReset: document.getElementById("btn-reset"),
+    teamModal: document.getElementById("team-modal"),
+    teamModalTitle: document.getElementById("team-modal-title"),
+    teamModalBody: document.getElementById("team-modal-body"),
+    teamModalClose: document.getElementById("team-modal-close"),
   };
 
   let loading = false;
+  let teamDetailLoading = false;
 
   function setLoading(isLoading) {
     loading = isLoading;
@@ -181,9 +189,16 @@
     const rows = standings
       .map(function (row, index) {
         const leaderClass = index === 0 ? " leader" : "";
+        const teamId = standingTeamId(row);
+        const clickableClass = teamId != null ? " league-row-clickable" : "";
+        const rowAttrs =
+          teamId != null
+            ? ' data-team-id="' + teamId + '" role="button" tabindex="0" title="View team details"'
+            : "";
+        const teamName = row.TeamName || row.team_name || "Team";
         return (
-          "<tr class=\"league-row" + leaderClass + "\">" +
-          "<td class=\"col-team\">" + escapeHTML(row.TeamName) + "</td>" +
+          "<tr class=\"league-row" + leaderClass + clickableClass + "\"" + rowAttrs + ">" +
+          "<td class=\"col-team\">" + escapeHTML(teamName) + "</td>" +
           "<td class=\"col-num col-pts\">" + row.Points + "</td>" +
           "<td class=\"col-num\">" + row.Played + "</td>" +
           "<td class=\"col-num\">" + row.Won + "</td>" +
@@ -213,6 +228,143 @@
   function formatGoalDiff(value) {
     if (value > 0) return "+" + value;
     return String(value);
+  }
+
+  function standingTeamId(row) {
+    if (row.team_id != null) return row.team_id;
+    if (row.TeamID != null) return row.TeamID;
+    return null;
+  }
+
+  function humanizeFieldKey(key) {
+    return String(key)
+      .replace(/_/g, " ")
+      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+      .replace(/\b\w/g, function (char) {
+        return char.toUpperCase();
+      });
+  }
+
+  function formatFieldValue(value) {
+    if (value === null || value === undefined) return "—";
+    if (typeof value === "boolean") return value ? "Yes" : "No";
+    if (typeof value === "number") {
+      if (Number.isInteger(value)) return String(value);
+      return String(Math.round(value * 1000) / 1000);
+    }
+    if (typeof value === "string") return value;
+    if (Array.isArray(value)) return value.length ? value.length + " items" : "None";
+    if (typeof value === "object") return JSON.stringify(value);
+    return String(value);
+  }
+
+  function sortedObjectKeys(obj) {
+    return Object.keys(obj || {}).sort(function (a, b) {
+      return humanizeFieldKey(a).localeCompare(humanizeFieldKey(b));
+    });
+  }
+
+  function renderFieldSection(title, obj, options) {
+    const skip = new Set((options && options.skip) || []);
+    const keys = sortedObjectKeys(obj).filter(function (key) {
+      return !skip.has(key);
+    });
+    if (!keys.length) {
+      return "";
+    }
+
+    const rows = keys
+      .map(function (key) {
+        return (
+          "<tr>" +
+          "<th scope=\"row\">" + escapeHTML(humanizeFieldKey(key)) + "</th>" +
+          "<td>" + escapeHTML(formatFieldValue(obj[key])) + "</td>" +
+          "</tr>"
+        );
+      })
+      .join("");
+
+    return (
+      '<section class="team-detail-section">' +
+      "<h3>" + escapeHTML(title) + "</h3>" +
+      '<div class="table-wrap">' +
+      '<table class="team-detail-table">' +
+      "<tbody>" + rows + "</tbody></table></div>" +
+      "</section>"
+    );
+  }
+
+  function renderTeamMatches(matches) {
+    if (!matches || !matches.length) {
+      return (
+        '<section class="team-detail-section">' +
+        "<h3>Matches</h3>" +
+        '<p class="state-empty">No fixtures for this team.</p>' +
+        "</section>"
+      );
+    }
+
+    const cards = matches
+      .map(function (match, index) {
+        return renderFieldSection("Match " + (index + 1), match);
+      })
+      .join("");
+
+    return '<section class="team-detail-section"><h3>Matches</h3>' + cards + "</section>";
+  }
+
+  function renderTeamDetail(data) {
+    const profileKeys = sortedObjectKeys(data).filter(function (key) {
+      return key !== "standing" && key !== "matches";
+    });
+    const profile = {};
+    profileKeys.forEach(function (key) {
+      profile[key] = data[key];
+    });
+
+    const titleName = data.name || data.Name || "Team Details";
+    els.teamModalTitle.textContent = titleName;
+
+    els.teamModalBody.innerHTML =
+      renderFieldSection("Team Profile", profile) +
+      renderFieldSection("Current Statistics", data.standing || {}) +
+      renderTeamMatches(data.matches || []);
+  }
+
+  function showTeamDetailLoading() {
+    els.teamModalBody.innerHTML = '<p class="state-loading">Loading team details…</p>';
+  }
+
+  function showTeamDetailError(message) {
+    els.teamModalBody.innerHTML =
+      '<p class="state-error">' + escapeHTML(message) + "</p>";
+  }
+
+  function openTeamModal() {
+    els.teamModal.hidden = false;
+    els.teamModal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("modal-open");
+    els.teamModalClose.focus();
+  }
+
+  function closeTeamModal() {
+    els.teamModal.hidden = true;
+    els.teamModal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("modal-open");
+  }
+
+  async function loadTeamDetail(teamId) {
+    teamDetailLoading = true;
+    openTeamModal();
+    showTeamDetailLoading();
+    try {
+      const data = await fetchJSON(API.team(teamId));
+      renderTeamDetail(data);
+    } catch (err) {
+      showTeamDetailError("Could not load team details: " + err.message);
+    } finally {
+      teamDetailLoading = false;
+    }
   }
 
   function formatProbability(value) {
@@ -378,6 +530,33 @@
   els.btnNextWeek.addEventListener("click", playNextWeek);
   els.btnPlayAll.addEventListener("click", playAll);
   els.btnReset.addEventListener("click", resetLeague);
+
+  els.tableContainer.addEventListener("click", function (event) {
+    const row = event.target.closest("[data-team-id]");
+    if (!row || teamDetailLoading) return;
+    loadTeamDetail(row.getAttribute("data-team-id"));
+  });
+
+  els.tableContainer.addEventListener("keydown", function (event) {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const row = event.target.closest("[data-team-id]");
+    if (!row || teamDetailLoading) return;
+    event.preventDefault();
+    loadTeamDetail(row.getAttribute("data-team-id"));
+  });
+
+  els.teamModalClose.addEventListener("click", closeTeamModal);
+  els.teamModal.addEventListener("click", function (event) {
+    if (event.target.closest("[data-team-modal-close]")) {
+      closeTeamModal();
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !els.teamModal.hidden) {
+      closeTeamModal();
+    }
+  });
 
   loadState();
 })();

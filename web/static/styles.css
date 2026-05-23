@@ -290,6 +290,134 @@ body {
   font-weight: 700;
 }
 
+.league-table tr.league-row-clickable {
+  cursor: pointer;
+}
+
+.league-table tr.league-row-clickable:hover {
+  background: #f5f8ff;
+}
+
+.league-table tr.league-row-clickable:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+.team-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.team-modal[hidden] {
+  display: none;
+}
+
+.team-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(26, 31, 46, 0.45);
+}
+
+.team-modal-panel {
+  position: relative;
+  width: min(640px, 100%);
+  max-height: min(85vh, 720px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: 0 12px 40px rgba(26, 31, 46, 0.18);
+}
+
+.team-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.team-modal-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.team-modal-close {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+}
+
+.team-modal-close:hover {
+  color: var(--text);
+  background: var(--table-header);
+}
+
+.team-modal-body {
+  padding: 0.85rem 1rem 1rem;
+  overflow-y: auto;
+}
+
+.team-detail-section {
+  margin-bottom: 1rem;
+}
+
+.team-detail-section:last-child {
+  margin-bottom: 0;
+}
+
+.team-detail-section h3 {
+  margin: 0 0 0.55rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.team-detail-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.team-detail-table th,
+.team-detail-table td {
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.team-detail-table th {
+  width: 42%;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.team-detail-table tr:last-child th,
+.team-detail-table tr:last-child td {
+  border-bottom: none;
+}
+
 .match-home {
   font-weight: 600;
   text-align: right;

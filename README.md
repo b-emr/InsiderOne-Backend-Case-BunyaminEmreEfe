@@ -46,7 +46,7 @@ Open **http://localhost:8080** after `make run`. The page loads league state fro
 
 | Panel | Content |
 |-------|---------|
-| **League Table** | Standings (PTS, P, W, D, L, GD) in backend rank order |
+| **League Table** | Standings (PTS, P, W, D, L, GD) in backend rank order — click a team row to open team details |
 | **Match Results** | Latest played week — 2 matches with scores; empty at week 0 with “No matches played yet.” |
 | **Championship Predictions** | Title probabilities or season-end champion |
 
@@ -70,6 +70,13 @@ After a successful reset, the UI shows **Week 0 of 6**, “No matches played yet
 - **Before week 4 is played** (`current_week < 4`): the predictions panel shows *Predictions will be available after week 4.*
 - **Immediately after week 4 is played** (`current_week >= 4`, season ongoing or finished): Monte Carlo title percentages per team.
 - **Season finished** (after week 6): the final champion is shown prominently; predictions remain visible when available.
+
+### Team details
+
+- Click any row in the **League Table** to open a team detail modal.
+- The UI calls `GET /api/v1/teams/{id}` using `team_id` from the league state standings.
+- The modal shows loading and error states while fetching.
+- Team profile fields, current statistics, and fixtures are rendered dynamically from the API response (no hardcoded field list).
 
 Static assets live in `web/static/` (`index.html`, `styles.css`, `app.js`). See [docs/ui-roadmap.md](docs/ui-roadmap.md) for UI design notes and acceptance criteria.
 
