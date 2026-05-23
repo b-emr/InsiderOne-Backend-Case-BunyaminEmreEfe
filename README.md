@@ -29,6 +29,8 @@ make migrate
 make run
 ```
 
+Open **http://localhost:8080** to use the UI.
+
 The application reads configuration from the process environment (`HTTP_ADDR`, `DATABASE_URL`). It does not load `.env` automatically — export variables into your shell or configure your IDE.
 
 Verify the server:
@@ -108,7 +110,7 @@ Layered design with dependency injection from `cmd/api/main.go`:
 
 Request flow: **HTTP handler → service → repository → PostgreSQL**. Standings and predictions are computed in domain/service layers from stored match data.
 
-See [docs/architecture.md](docs/architecture.md) for more detail. A planned browser UI is described in [docs/ui-roadmap.md](docs/ui-roadmap.md) (not implemented yet).
+See [docs/architecture.md](docs/architecture.md) for more detail. A planned browser UI is described in [docs/ui-roadmap.md](docs/ui-roadmap.md). Phase 1 static shell is served at `/` from `web/static/`.
 
 ## SQL schema and queries
 
@@ -138,6 +140,7 @@ internal/http/                 Router, middleware, health
 internal/http/v1/              v1 route registration
 internal/http/handler/         HTTP handlers
 migrations/                    SQL migrations
+web/static/                    Static frontend (HTML/CSS/JS)
 docs/                          Architecture, SQL notes, UI roadmap, prompt history
 ```
 

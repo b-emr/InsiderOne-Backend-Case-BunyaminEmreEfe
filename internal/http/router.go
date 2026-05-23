@@ -19,6 +19,8 @@ func NewRouter(h handler.Handlers) http.Handler {
 
 	r.Get("/health", health)
 
+	registerStaticRoutes(r)
+
 	r.Route("/api/v1", func(r chi.Router) {
 		v1.RegisterRoutes(r, h)
 	})

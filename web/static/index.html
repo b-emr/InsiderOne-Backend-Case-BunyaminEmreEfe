@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Insider One — League Simulation</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div>
+        <h1>Football League Simulation</h1>
+        <p id="week-label" class="subtitle">Loading…</p>
+      </div>
+      <div class="actions">
+        <button id="btn-next-week" type="button" class="btn btn-primary">Next Week</button>
+        <button id="btn-play-all" type="button" class="btn btn-secondary">Play All</button>
+      </div>
+    </header>
+
+    <p id="status-message" class="status-message" hidden></p>
+
+    <section class="panel">
+      <h2>League Table</h2>
+      <div id="table-container">
+        <p class="loading">Loading standings…</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Match Results</h2>
+      <div id="matches-container">
+        <p class="loading">Loading matches…</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Championship Predictions</h2>
+      <div id="predictions-container">
+        <p class="loading">Loading predictions…</p>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

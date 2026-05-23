@@ -710,3 +710,51 @@ Copy the block below for each new entry:
 - Flat JSON contract differs slightly from early roadmap nested `league` object — ui-roadmap updated.
 - Phase 1 static UI can now call `/api/v1/league/state` exclusively.
 
+---
+
+### Static frontend serving
+
+**Date/time:** 2026-05-23 (session — exact time TBD)
+
+**Full prompt:**
+> Add static frontend serving support.
+>
+> Requirements:
+> - Create web/static/index.html.
+> - Create web/static/styles.css.
+> - Create web/static/app.js.
+> - Serve the UI from GET /.
+> - Serve static assets from /static/*.
+> - Keep API routes under /api/v1 unchanged.
+> - Do not use React, Vue, Vite, or any frontend build tool.
+> - Use plain HTML, CSS, and vanilla JavaScript.
+> - The initial page should include the main layout:
+>   - page title
+>   - league table panel
+>   - match results panel
+>   - predictions panel
+>   - Play All button
+>   - Next Week button
+> - The UI may show placeholder loading text until app.js fetches real data.
+> - Update README.md with "Open http://localhost:8080 to use the UI".
+> - Update docs/prompt-log.md with this prompt, output summary, changed files, and notes.
+
+**Cursor output summary:**
+- Added `web/static/index.html`, `styles.css`, and `app.js` (vanilla JS calling `/api/v1/league/state`, Next Week, Play All).
+- Registered static routes in `internal/http/static.go`: `GET /` serves index, `/static/*` serves assets; API unchanged under `/api/v1`.
+- UI layout: header, league table, match results, predictions, action buttons; loading placeholders until fetch completes.
+- Updated README with UI URL and project layout.
+
+**Files changed:**
+- `web/static/index.html` (new)
+- `web/static/styles.css` (new)
+- `web/static/app.js` (new)
+- `internal/http/static.go` (new)
+- `internal/http/router.go`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Run `make run` from repo root so `web/static` resolves relative to cwd.
+- Consider `go:embed` if binary is run from another working directory.
+
