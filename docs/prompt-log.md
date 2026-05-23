@@ -377,3 +377,40 @@ Copy the block below for each new entry:
 - Map validation errors to HTTP 400 when wiring handlers.
 - Wire `NewMatchService` in `main.go` alongside `LeagueService`.
 
+---
+
+### Team-strength-based match simulator
+
+**Date/time:** 2026-05-23 (session — exact time TBD)
+
+**Full prompt:**
+> Implement team-strength-based match simulator.
+>
+> Requirements:
+> - Use Team.Strength or TeamStrength composition if already defined.
+> - Stronger teams should have higher expected goals.
+> - Add small home advantage.
+> - Support deterministic seed for repeatable tests.
+> - Keep simulator independent from database and HTTP.
+> - Add unit tests:
+>   - generated goals are non-negative
+>   - same seed gives same result
+>   - stronger team has better aggregate results over many simulations
+> - Add this prompt to @docs/prompt-log.md
+
+**Cursor output summary:**
+- Implemented `StrengthSimulator` in `internal/simulation/strength_simulator.go` using `TeamStrength` attack/defense ratings.
+- Expected goals: `GoalScale * attack / defense`, with `HomeAdvantage` (default 1.08) for the home team.
+- Poisson sampling via seeded `math/rand` for deterministic, non-negative integer scores.
+- Added unit tests for non-negative goals, seed reproducibility, and stronger-team aggregate dominance over 500 runs.
+- No database or HTTP dependencies.
+
+**Files changed:**
+- `internal/simulation/strength_simulator.go` (new)
+- `internal/simulation/strength_simulator_test.go` (new)
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Wire `NewStrengthSimulator()` into `LeagueService` via `main.go`.
+- Tune `GoalScale` / `HomeAdvantage` if simulation feels too high- or low-scoring.
+
