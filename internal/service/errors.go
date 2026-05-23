@@ -11,5 +11,5 @@ var ErrInvalidMatchID = errors.New("match id must be positive")
 // ErrInvalidGoals is returned when goal values are negative.
 var ErrInvalidGoals = errors.New("goals must be non-negative")
 
-// ErrPredictionsNotAvailable is returned before the full 6-week schedule is complete.
-var ErrPredictionsNotAvailable = errors.New("predictions available only after week 6")
+// ErrPredictionsNotAvailable is returned before week 4 has been completed.
+var ErrPredictionsNotAvailable = errors.New("predictions available only after week 4")

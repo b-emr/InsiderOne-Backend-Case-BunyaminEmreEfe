@@ -5,7 +5,7 @@ import (
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/service"
 )
 
-const predictionsUnavailableMessage = "Predictions will be available after week 6"
+const predictionsUnavailableMessage = "Predictions will be available after week 4"
 
 // LeagueStateResponse is the aggregate payload for the static frontend.
 type LeagueStateResponse struct {

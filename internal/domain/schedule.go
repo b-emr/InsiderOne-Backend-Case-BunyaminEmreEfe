@@ -242,3 +242,85 @@ func ValidateSchedule(fixtures []ScheduledFixture) error {
 
 	return nil
 }
+
+// ValidateStoredFixtures checks persisted matches against 6-week league rules.
+func ValidateStoredFixtures(teams []Team, matches []Match) error {
+	if len(teams) != TeamCount {
+		return fmt.Errorf("fixtures: need %d teams, got %d", TeamCount, len(teams))
+	}
+	if len(matches) != TotalMatches {
+		return fmt.Errorf("fixtures: want %d matches, got %d", TotalMatches, len(matches))
+	}
+
+	sorted := append([]Team(nil), teams...)
+	sort.Slice(sorted, func(i, j int) bool {
+		if sorted[i].ID == sorted[j].ID {
+			return sorted[i].Name < sorted[j].Name
+		}
+		return sorted[i].ID < sorted[j].ID
+	})
+
+	teamIdx := make(map[int64]int, TeamCount)
+	for i, t := range sorted {
+		teamIdx[t.ID] = i
+	}
+
+	pairCounts := make(map[pairKey]int)
+	weekCounts := make(map[int]int)
+	teamsPerWeek := make(map[int]map[int]int)
+
+	for _, m := range matches {
+		if m.Week < 1 || m.Week > TotalWeeks {
+			return fmt.Errorf("fixtures: invalid week %d", m.Week)
+		}
+		homeIdx, ok := teamIdx[m.HomeTeamID]
+		if !ok {
+			return fmt.Errorf("fixtures: unknown home team %d", m.HomeTeamID)
+		}
+		awayIdx, ok := teamIdx[m.AwayTeamID]
+		if !ok {
+			return fmt.Errorf("fixtures: unknown away team %d", m.AwayTeamID)
+		}
+		if homeIdx == awayIdx {
+			return fmt.Errorf("fixtures: team cannot play itself in week %d", m.Week)
+		}
+
+		weekCounts[m.Week]++
+		key := pairOf(homeIdx, awayIdx)
+		pairCounts[key]++
+		if pairCounts[key] > 2 {
+			return fmt.Errorf("fixtures: pair %v played more than twice", key)
+		}
+
+		if teamsPerWeek[m.Week] == nil {
+			teamsPerWeek[m.Week] = make(map[int]int)
+		}
+		teamsPerWeek[m.Week][homeIdx]++
+		teamsPerWeek[m.Week][awayIdx]++
+	}
+
+	for week := 1; week <= TotalWeeks; week++ {
+		if weekCounts[week] != MatchesPerWeek {
+			return fmt.Errorf("fixtures: week %d has %d matches, want %d", week, weekCounts[week], MatchesPerWeek)
+		}
+		usage := teamsPerWeek[week]
+		if len(usage) != TeamCount {
+			return fmt.Errorf("fixtures: week %d does not include all teams", week)
+		}
+		for _, n := range usage {
+			if n != 1 {
+				return fmt.Errorf("fixtures: week %d team played %d times", week, n)
+			}
+		}
+	}
+
+	for i := 0; i < TeamCount; i++ {
+		for j := i + 1; j < TeamCount; j++ {
+			if pairCounts[pairOf(i, j)] != 2 {
+				return fmt.Errorf("fixtures: pair (%d,%d) played %d times", i, j, pairCounts[pairOf(i, j)])
+			}
+		}
+	}
+
+	return nil
+}

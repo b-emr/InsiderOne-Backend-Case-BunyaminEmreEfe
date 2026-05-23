@@ -61,12 +61,19 @@
     return div.innerHTML;
   }
 
+  const TOTAL_WEEKS = 6;
+
   function displayWeek(state) {
-    if (state.is_finished) return 4;
-    return Math.min(state.current_week, 4);
+    if (state.is_finished) {
+      return TOTAL_WEEKS;
+    }
+    return state.current_week;
   }
 
   function weekTitle(week) {
+    if (week <= 0) {
+      return "Match Results";
+    }
     const suffixes = ["th", "st", "nd", "rd"];
     const mod100 = week % 100;
     const suffix = suffixes[(mod100 - 20) % 10] || suffixes[mod100] || suffixes[0];
@@ -95,12 +102,19 @@
 
   function renderWeekMatches(state) {
     const week = displayWeek(state);
+    if (week <= 0) {
+      els.matchesTitle.textContent = "Match Results";
+      els.matchesContainer.innerHTML =
+        '<p class="state-empty">No matches played yet.</p>';
+      return;
+    }
+
     els.matchesTitle.textContent = weekTitle(week);
 
     const matches = state.current_week_matches;
     if (!matches || matches.length === 0) {
       els.matchesContainer.innerHTML =
-        '<p class="state-empty">No matches scheduled for this week.</p>';
+        '<p class="state-empty">No matches played yet.</p>';
       return;
     }
 
@@ -140,8 +154,12 @@
       els.weekLabel.textContent = "Season complete";
       return;
     }
-    const week = Math.min(state.current_week, 4);
-    els.weekLabel.textContent = "Week " + week + " of 4";
+    if (state.current_week <= 0) {
+      els.weekLabel.textContent = "Ready to start — Week 0 of " + TOTAL_WEEKS;
+      return;
+    }
+    els.weekLabel.textContent =
+      "Week " + state.current_week + " of " + TOTAL_WEEKS;
   }
 
   function showTableLoading() {

@@ -1085,3 +1085,36 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Existing `renderState` / `renderPredictions` handle post-reset UI (week 1, vs fixtures, predictions message) without extra logic.
 
+---
+
+## Prompt 29 — Fix league week progression, fixture schedule, reset, and prediction timing
+
+**User prompt:**
+> Fix the league week progression, fixture schedule, reset behavior, and prediction timing.
+>
+> Correct league rules: 4 teams, 6 weeks, 2 matches per week, 12 total matches, each pair plays twice, season finishes only after week 6.
+> Week 0 after reset; first Next Week plays week 1; predictions visible when current_week >= 4 (immediately after week 4 is played).
+> Update tests, README, ui-roadmap, prompt-log.
+
+**Cursor output summary:**
+- Domain: `InitialWeek = 0`, `TotalWeeks = 6`, `MatchesPerWeek = 2`; added `DeriveLeagueState`, `WeekFullyPlayed`, `PredictionsAvailable` in `league_state.go`.
+- Services: `playWeek` requires exactly 2 played matches per week; `current_week` tracks latest completed week (0–6); predictions gate uses `current_week >= 4`, not “all weeks complete”.
+- Repository/migrations: reset sets `current_week = 0`; migration `000004_week_zero.up.sql` constrains week range 0–6.
+- UI: `TOTAL_WEEKS = 6`; week 0 shows “Ready to start — Week 0 of 6” and “No matches played yet.”; predictions when `current_week >= 4`.
+- Tests: `league_service_progression_test.go`, updated reset/UI/prediction tests; fixed legacy `league_service_test.go` fixtures to 2 matches/week.
+- Docs: README and `docs/ui-roadmap.md` updated for 6-week / week-0 behavior.
+
+**Files changed:**
+- `internal/domain/league.go`, `league_state.go`, `league_state_test.go`
+- `internal/service/league_service.go`, `league_ui_service.go`, `prediction_service.go`, `match_service.go`, `errors.go`
+- `internal/service/league_service_progression_test.go`, `league_service_reset_test.go`, `league_service_test.go`, `league_ui_service_test.go`, `prediction_service_test.go`
+- `internal/repository/postgres/league.go`
+- `internal/http/response/league_state.go`
+- `migrations/000001_init.up.sql`, `000004_week_zero.up.sql`
+- `Makefile`
+- `web/static/app.js`
+- `README.md`, `docs/ui-roadmap.md`, `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Run `make migrate` then `POST /api/v1/league/reset` on existing DBs to apply week-0 state and valid 6-week fixtures.
+- All unit tests pass: `go test ./...`

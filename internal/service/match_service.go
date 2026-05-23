@@ -130,7 +130,7 @@ func (s *MatchServiceImpl) refreshDerivedState(ctx context.Context) error {
 
 	_ = domain.CalculateStandings(teamList, matchList)
 
-	state := deriveLeagueState(matchList)
+	state := domain.DeriveLeagueState(matchList)
 	if err := s.league.SaveState(ctx, state); err != nil {
 		return fmt.Errorf("save league state: %w", err)
 	}

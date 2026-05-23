@@ -50,12 +50,15 @@ func (s *LeagueServiceImpl) Reset(ctx context.Context) error {
 		return fmt.Errorf("reset: expected %d teams, got %d", domain.TeamCount, len(teamList))
 	}
 
-	matchCount, err := s.matches.Count(ctx)
+	matchList, err := s.matches.List(ctx)
 	if err != nil {
-		return fmt.Errorf("count matches: %w", err)
+		return fmt.Errorf("list matches: %w", err)
 	}
 
-	if matchCount == domain.TotalMatches {
+	validFixtures := len(matchList) == domain.TotalMatches &&
+		domain.ValidateStoredFixtures(teamList, matchList) == nil
+
+	if validFixtures {
 		if err := s.matches.ResetAll(ctx); err != nil {
 			return fmt.Errorf("reset match results: %w", err)
 		}
@@ -135,6 +138,10 @@ func (s *LeagueServiceImpl) playWeek(ctx context.Context, week int) ([]domain.Ma
 		return nil, fmt.Errorf("list matches week %d: %w", week, err)
 	}
 
+	if len(weekMatches) != domain.MatchesPerWeek {
+		return nil, fmt.Errorf("week %d expected %d matches, got %d", week, domain.MatchesPerWeek, len(weekMatches))
+	}
+
 	var unplayed []domain.Match
 	for _, m := range weekMatches {
 		if !m.IsPlayed() {
@@ -172,6 +179,9 @@ func (s *LeagueServiceImpl) playWeek(ctx context.Context, week int) ([]domain.Ma
 		}
 		played = append(played, updated)
 	}
+	if len(played) != domain.MatchesPerWeek {
+		return nil, fmt.Errorf("week %d played %d matches, expected %d", week, len(played), domain.MatchesPerWeek)
+	}
 	return played, nil
 }
 
@@ -180,7 +190,7 @@ func (s *LeagueServiceImpl) syncLeagueState(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("list matches for state: %w", err)
 	}
-	state := deriveLeagueState(matchList)
+	state := domain.DeriveLeagueState(matchList)
 	if err := s.league.SaveState(ctx, state); err != nil {
 		return fmt.Errorf("save league state: %w", err)
 	}
@@ -201,48 +211,15 @@ func (s *LeagueServiceImpl) teamsByID(ctx context.Context) (map[int64]domain.Tea
 
 func nextUnplayedWeek(matches []domain.Match) (int, bool) {
 	for week := 1; week <= domain.TotalWeeks; week++ {
-		for _, m := range matches {
-			if m.Week == week && !m.IsPlayed() {
-				return week, true
+		if !domain.WeekFullyPlayed(matches, week) {
+			for _, m := range matches {
+				if m.Week == week {
+					return week, true
+				}
 			}
 		}
 	}
 	return 0, false
-}
-
-func deriveLeagueState(matches []domain.Match) domain.LeagueState {
-	completed := 0
-	for week := 1; week <= domain.TotalWeeks; week++ {
-		if weekFullyPlayed(matches, week) {
-			completed++
-			continue
-		}
-		break
-	}
-
-	state := domain.LeagueState{
-		CompletedWeeks: completed,
-		CurrentWeek:    completed + 1,
-		IsComplete:     completed >= domain.TotalWeeks,
-	}
-	if state.IsComplete {
-		state.CurrentWeek = domain.TotalWeeks + 1
-	}
-	return state
-}
-
-func weekFullyPlayed(matches []domain.Match, week int) bool {
-	hasMatch := false
-	for _, m := range matches {
-		if m.Week != week {
-			continue
-		}
-		hasMatch = true
-		if !m.IsPlayed() {
-			return false
-		}
-	}
-	return hasMatch
 }
 
 func matchSeed(base, matchID int64) int64 {

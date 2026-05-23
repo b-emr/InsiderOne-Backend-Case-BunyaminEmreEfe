@@ -31,7 +31,7 @@ CREATE UNIQUE INDEX matches_week_home_away_uq ON matches (week, home_team_id, aw
 
 CREATE TABLE league_state (
     id               SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
-    current_week     INT         NOT NULL DEFAULT 1 CHECK (current_week BETWEEN 1 AND 7),
+    current_week     INT         NOT NULL DEFAULT 0 CHECK (current_week BETWEEN 0 AND 6),
     completed_weeks  INT         NOT NULL DEFAULT 0 CHECK (completed_weeks BETWEEN 0 AND 6),
     is_complete      BOOLEAN     NOT NULL DEFAULT FALSE,
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()

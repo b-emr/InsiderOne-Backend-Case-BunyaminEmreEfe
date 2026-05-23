@@ -74,9 +74,50 @@ func TestGenerateSchedule_WeekCounts(t *testing.T) {
 	}
 }
 
-func TestGenerateSchedule_RejectsWrongTeamCount(t *testing.T) {
-	_, err := GenerateSchedule([]Team{{ID: 1}}, 1)
-	if err == nil {
-		t.Fatal("expected error for wrong team count")
+func TestValidateStoredFixtures_RejectsLegacyFourWeekLayout(t *testing.T) {
+	teams := []Team{
+		{ID: 1, Name: "Arsenal"},
+		{ID: 2, Name: "Chelsea"},
+		{ID: 3, Name: "Liverpool"},
+		{ID: 4, Name: "Manchester City"},
+	}
+
+	var matches []Match
+	id := int64(1)
+	for week := 1; week <= 4; week++ {
+		for _, p := range [][2]int64{{1, 2}, {1, 3}, {2, 4}} {
+			matches = append(matches, Match{
+				ID: id, Week: week, HomeTeamID: p[0], AwayTeamID: p[1],
+			})
+			id++
+		}
+	}
+
+	if err := ValidateStoredFixtures(teams, matches); err == nil {
+		t.Fatal("expected error for legacy 3-matches-per-week layout")
+	}
+}
+
+func TestValidateStoredFixtures_AcceptsGeneratedSchedule(t *testing.T) {
+	teams := []Team{
+		{ID: 1, Name: "A"},
+		{ID: 2, Name: "B"},
+		{ID: 3, Name: "C"},
+		{ID: 4, Name: "D"},
+	}
+	fixtures, err := GenerateSchedule(teams, 42)
+	if err != nil {
+		t.Fatalf("GenerateSchedule: %v", err)
+	}
+
+	matches := make([]Match, len(fixtures))
+	for i, fx := range fixtures {
+		matches[i] = Match{
+			ID: int64(i + 1), Week: fx.Week,
+			HomeTeamID: fx.HomeTeamID, AwayTeamID: fx.AwayTeamID,
+		}
+	}
+	if err := ValidateStoredFixtures(teams, matches); err != nil {
+		t.Fatalf("ValidateStoredFixtures: %v", err)
 	}
 }

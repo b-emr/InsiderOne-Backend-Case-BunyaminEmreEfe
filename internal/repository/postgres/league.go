@@ -36,7 +36,7 @@ WHERE id = 1`
 
 const resetLeagueStateSQL = `
 UPDATE league_state
-SET current_week = 1,
+SET current_week = 0,
     completed_weeks = 0,
     is_complete = FALSE,
     updated_at = NOW()
@@ -121,7 +121,7 @@ func (r *LeagueRepository) ReplaceFixtures(ctx context.Context, teams []domain.T
 	return nil
 }
 
-// ResetLeagueState resets season progress to week 1 with no completed weeks.
+// ResetLeagueState resets season progress to week 0 with no completed weeks.
 func (r *LeagueRepository) ResetLeagueState(ctx context.Context) error {
 	if _, err := r.db.ExecContext(ctx, resetLeagueStateSQL); err != nil {
 		return fmt.Errorf("reset league state: %w", err)

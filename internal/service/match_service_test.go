@@ -90,7 +90,7 @@ func TestMatchService_EditMatchResult(t *testing.T) {
 	if !updated.IsPlayed() || *updated.HomeGoals != 2 || *updated.AwayGoals != 1 {
 		t.Fatalf("unexpected updated match: %+v", updated)
 	}
-	if leagueRepo.state.CompletedWeeks != 1 {
+	if leagueRepo.state.CompletedWeeks != 0 {
 		t.Fatalf("league state not updated: %+v", leagueRepo.state)
 	}
 

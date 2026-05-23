@@ -52,7 +52,7 @@ func (s *PredictionServiceImpl) Championship(ctx context.Context) ([]domain.Cham
 	if err != nil {
 		return nil, fmt.Errorf("get league state: %w", err)
 	}
-	if state.CompletedWeeks < domain.TotalWeeks {
+	if state.CurrentWeek < domain.PredictionsAvailableAfterWeek {
 		return nil, ErrPredictionsNotAvailable
 	}
 

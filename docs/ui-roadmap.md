@@ -1,6 +1,6 @@
 # Frontend implementation roadmap — League simulation UI
 
-This document plans a minimal browser UI aligned with the Insider One case screenshots (4th / 5th week views). **No UI is implemented yet.** The backend API today is JSON-only; this roadmap defines how to add a static frontend and one aggregate endpoint without changing business rules.
+This document describes the static browser UI for the Insider One case (4th / 5th week views). The backend serves JSON from `GET /api/v1/league/state`; the UI in `web/static/` renders league table, match results, and predictions without a frontend framework.
 
 ## Goals (screenshot alignment)
 
@@ -9,8 +9,8 @@ The UI should present, on a single screen that updates after each action:
 | Area | Purpose |
 |------|---------|
 | **League table** | Rank, team, played, W/D/L, GF, GA, GD, points |
-| **Current week match results** | Fixtures and scores for the active week (or last completed week when season is over) |
-| **Championship predictions** | Title probability % per team (after week 4) |
+| **Current week match results** | The 2 played matches from the latest completed week (empty at week 0) |
+| **Championship predictions** | Title probability % per team once week 4 has been played (`current_week >= 4`) |
 | **Next Week** | Simulate the next unplayed week |
 | **Play All** | Simulate all remaining weeks in one action |
 
@@ -41,7 +41,7 @@ web/static/
 
 `index.html` sections (top to bottom):
 
-1. Title + current week label (`Week N of 4` or `Season complete`)
+1. Title + current week label (`Ready to start — Week 0 of 6`, `Week N of 6`, or `Season complete`)
 2. Action bar: **Next Week** | **Play All** (disabled while request in flight)
 3. League table (`<table>`)
 4. “Match results” panel for current week
@@ -55,10 +55,10 @@ web/static/
 
 ```json
 {
-  "current_week": 3,
+  "current_week": 0,
   "is_finished": false,
-  "standings": [ /* []Standing */ ],
-  "current_week_matches": [ /* []Match for display week */ ],
+  "standings": [ /* []Standing — all zeros at week 0 */ ],
+  "current_week_matches": [],
   "predictions": {
     "available": false,
     "message": "Predictions will be available after week 4",
@@ -70,14 +70,14 @@ web/static/
 
 | Field | Source |
 |-------|--------|
-| `current_week` | `LeagueService.State` |
-| `is_finished` | `LeagueState.IsComplete` |
+| `current_week` | Latest **completed** week (0–6). 0 = no week played yet. |
+| `is_finished` | `LeagueState.IsComplete` — true only after week 6 is fully played |
 | `standings` | `LeagueService.Table` |
-| `current_week_matches` | `MatchService.ListByWeek` for display week (caps at week 4 when finished) |
-| `predictions` | `PredictionService.Championship` when `completed_weeks >= 4`; otherwise empty + message |
+| `current_week_matches` | Played matches for `current_week` (empty when `current_week === 0`) |
+| `predictions` | `PredictionService.Championship` when `current_week >= 4`; otherwise empty + message |
 | `champion` | Table leader when `is_finished` is true |
 
-**Display week for matches:** `current_week`, capped at 4; when the season is finished, week 4 matches are shown.
+**Display week for matches:** `current_week` (the latest completed week). At week 0 the match panel shows “No matches played yet.” After each **Next Week**, the UI shows that week’s 2 played results (e.g. “1st Week Match Result”).
 
 ## Mapping existing API
 
@@ -103,7 +103,7 @@ web/static/
 4. On error (e.g. no unplayed weeks): show message, leave table as-is.
 5. Disable button during request; show loading indicator.
 
-**Expected outcome:** One week of unplayed fixtures is simulated; league table and current-week results update.
+**Expected outcome:** Exactly one week (2 matches) is simulated; `current_week` advances by 1; league table and match results update. The season ends only after week 6.
 
 ### Play All
 
@@ -113,7 +113,7 @@ web/static/
 4. On error: show message.
 5. Disable both action buttons during request.
 
-**Expected outcome:** All remaining weeks simulated in order; table shows final standings; predictions become available when `completed_weeks >= 4`.
+**Expected outcome:** All remaining weeks simulated in order (up to week 6 only); table shows final standings; predictions become available when `current_week >= 4`.
 
 ### Button enablement (UI logic)
 
@@ -127,9 +127,9 @@ web/static/
 
 | Condition | UI behavior |
 |-----------|-------------|
-| `completed_weeks < 4` | Show unavailable copy, e.g. “Championship predictions appear after week 4.” Hide percentages. |
-| `completed_weeks >= 4` and season ongoing | `GET /api/v1/predictions` — list teams with `percentage` (sum ≈ 100). |
-| `is_complete === true` | Show final percentages; highlight leader as **Champion** (highest % or rank-1 from table). Optional banner: “Season complete — {Team} leads the table.” |
+| `current_week < 4` | Show unavailable copy: “Predictions will be available after week 4.” Hide percentages. |
+| `current_week >= 4` and season ongoing | Monte Carlo title percentages per team (sum ≈ 100). |
+| `is_finished === true` (after week 6) | Show final percentages; highlight leader as **Champion**. Action buttons disabled. |
 
 **API errors:** If predictions return `503` or error body before week 4, treat as unavailable (do not crash the page).
 
@@ -194,11 +194,11 @@ web/static/
 
 ## Testing checklist (manual)
 
-1. `reset` → empty/zero table, week 1 matches scheduled.
-2. **Next Week** × 4 → table updates each time; predictions hidden until week 4 completed.
-3. At week 4 complete (with remaining unplayed matches if any): predictions visible.
-4. **Play All** from mid-season → jumps to final table and disables buttons.
-5. Completed season: champion callout matches table leader.
+1. `reset` → week 0, zero table, “No matches played yet.”, predictions unavailable.
+2. **Next Week** × 6 → each step plays exactly 2 matches; table updates; `current_week` goes 1→6.
+3. After **Next Week** at week 3: predictions still hidden. After week 4 is played: predictions visible immediately (do not wait for week 5).
+4. **Play All** from week 0 or mid-season → stops at week 6; no extra matches.
+5. Completed season: champion callout matches table leader; **Next Week** / **Play All** disabled.
 
 ## Out of scope (for case)
 

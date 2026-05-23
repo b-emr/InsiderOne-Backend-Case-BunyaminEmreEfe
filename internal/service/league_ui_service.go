@@ -65,13 +65,16 @@ func (c *LeagueUIComposer) AggregateState(ctx context.Context) (LeagueAggregateS
 	}
 
 	displayWeek := progress.CurrentWeek
-	if progress.IsComplete || displayWeek > domain.TotalWeeks {
+	if progress.IsComplete {
 		displayWeek = domain.TotalWeeks
 	}
 
-	weekMatches, err := c.matches.ListByWeek(ctx, displayWeek)
-	if err != nil {
-		return LeagueAggregateState{}, fmt.Errorf("week %d matches: %w", displayWeek, err)
+	var weekMatches []domain.Match
+	if displayWeek > domain.InitialWeek {
+		weekMatches, err = c.matches.ListByWeek(ctx, displayWeek)
+		if err != nil {
+			return LeagueAggregateState{}, fmt.Errorf("week %d matches: %w", displayWeek, err)
+		}
 	}
 
 	agg := LeagueAggregateState{
@@ -82,7 +85,7 @@ func (c *LeagueUIComposer) AggregateState(ctx context.Context) (LeagueAggregateS
 		Predictions:        []domain.ChampionshipPrediction{},
 	}
 
-	if progress.CompletedWeeks < domain.TotalWeeks {
+	if !domain.PredictionsAvailable(progress) {
 		return agg, nil
 	}
 

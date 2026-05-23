@@ -1,6 +1,6 @@
 # Insider One Backend Case — Football League Simulation
 
-Go backend and static browser UI for a 4-team, 4-week football league simulation. The API persists fixtures and results in PostgreSQL, computes standings, and runs Monte Carlo championship predictions after week 4. A vanilla HTML/CSS/JS frontend at **http://localhost:8080** drives the demo without a separate frontend build step.
+Go backend and static browser UI for a 4-team, 6-week football league simulation (12 matches). The API persists fixtures and results in PostgreSQL, computes standings, and runs Monte Carlo championship predictions once week 4 has been played. A vanilla HTML/CSS/JS frontend at **http://localhost:8080** drives the demo without a separate frontend build step.
 
 ## Requirements
 
@@ -47,22 +47,29 @@ Open **http://localhost:8080** after `make run`. The page loads league state fro
 | Panel | Content |
 |-------|---------|
 | **League Table** | Standings (PTS, P, W, D, L, GD) in backend rank order |
-| **Match Results** | Current week fixtures — scores when played, `vs` when scheduled |
+| **Match Results** | Latest played week — 2 matches with scores; empty at week 0 with “No matches played yet.” |
 | **Championship Predictions** | Title probabilities or season-end champion |
 
 ### Buttons
 
 - **Next Week** (under Match Results) — calls `POST /api/v1/league/play-next-week`, simulates the next unplayed week, then refreshes the page state. Disabled while a request is in flight or when the season is complete.
 - **Play All** (under League Table) — calls `POST /api/v1/league/play-all`, simulates every remaining week in order, then refreshes. Disabled while a request is in flight or when the season is complete.
-- **Reset League** (under Championship Predictions) — calls `POST /api/v1/league/reset`, clears all results, returns to week 1 with zeroed standings, and reloads state from `GET /api/v1/league/state`. All three action buttons are disabled while any request is in flight; **Reset League** stays enabled when the season is complete so you can start over.
+- **Reset League** (under Championship Predictions) — calls `POST /api/v1/league/reset`, clears all results, returns to week 0 with zeroed standings, and reloads state from `GET /api/v1/league/state`. All three action buttons are disabled while any request is in flight; **Reset League** stays enabled when the season is complete so you can start over.
 
-After a successful reset, the UI shows week 1, unplayed fixtures (`vs`), zeroed league table rows, and the predictions unavailable message (*Predictions will be available after week 4.*). **Play All** and **Next Week** are re-enabled.
+After a successful reset, the UI shows **Week 0 of 6**, “No matches played yet.” in the match panel, zeroed league table rows, and the predictions unavailable message (*Predictions will be available after week 4.*). **Play All** and **Next Week** are re-enabled.
+
+### Week progression
+
+- **`current_week`** is the latest **completed** week (0–6). Week 0 means no week has been played yet.
+- Each week has exactly **2 matches** (each of the 4 teams plays once per week).
+- The first **Next Week** plays week 1 and sets `current_week` to 1; the UI shows those 2 results.
+- The season finishes only after week 6 (`is_finished: true`); **Next Week** and **Play All** do not create extra matches beyond week 6.
 
 ### Predictions
 
-- **Before week 4:** the predictions panel shows *Predictions will be available after week 4.*
-- **After week 4 is complete** (all four weeks played, season still open or finished): Monte Carlo title percentages per team.
-- **Season finished:** the final champion is shown prominently.
+- **Before week 4 is played** (`current_week < 4`): the predictions panel shows *Predictions will be available after week 4.*
+- **Immediately after week 4 is played** (`current_week >= 4`, season ongoing or finished): Monte Carlo title percentages per team.
+- **Season finished** (after week 6): the final champion is shown prominently; predictions remain visible when available.
 
 Static assets live in `web/static/` (`index.html`, `styles.css`, `app.js`). See [docs/ui-roadmap.md](docs/ui-roadmap.md) for UI design notes and acceptance criteria.
 
@@ -73,7 +80,7 @@ Base URL: `http://localhost:8080`
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/health` | Liveness check |
-| POST | `/api/v1/league/reset` | Clear results, reset to week 1, preserve or regenerate 6-week fixtures |
+| POST | `/api/v1/league/reset` | Clear results, reset to week 0, preserve or regenerate 6-week fixtures |
 | GET | `/api/v1/league/state` | Frontend aggregate: standings, week matches, predictions, champion |
 | GET | `/api/v1/league/table` | League standings |
 | POST | `/api/v1/league/play-next-week` | Simulate the next unplayed week |
@@ -93,7 +100,7 @@ export DATABASE_URL="postgres://league:league@localhost:5433/league?sslmode=disa
 # Health
 curl "$BASE_URL/health"
 
-# Reset league (clears scores, week 1, standings at zero)
+# Reset league (clears scores, week 0, standings at zero)
 curl -X POST "$BASE_URL/api/v1/league/reset"
 
 # League state (UI aggregate)
@@ -111,22 +118,22 @@ curl -X POST "$BASE_URL/api/v1/league/play-all"
 # Matches
 curl "$BASE_URL/api/v1/matches"
 
-# Predictions (available after all four weeks are completed)
+# Predictions (available after week 4 has been played: current_week >= 4)
 curl "$BASE_URL/api/v1/predictions"
 ```
 
-Typical API flow: `POST /league/reset` → `play-next-week` (repeat) or `play-all` → `GET /league/table` → after six weeks complete, `GET /predictions`.
+Typical API flow: `POST /league/reset` → `play-next-week` (repeat up to 6 times) or `play-all` → `GET /league/table` → after week 4 is played, `GET /predictions` returns title percentages.
 
 ### Reset behavior
 
 `POST /api/v1/league/reset`:
 
 - Clears all match results (`status = scheduled`, goals `NULL`)
-- Resets `league_state` to week 1 with zero completed weeks
+- Resets `league_state` to week 0 with zero completed weeks
 - Keeps all teams unchanged
-- Preserves the existing 12-match schedule when present; otherwise generates a new valid 6-week schedule (`SIMULATION_SEED`)
-- After reset, `GET /api/v1/league/table` shows every team with zero played/won/drawn/lost/goals/points
-- Predictions remain unavailable until enough weeks are completed (before week 4 immediately after reset)
+- Preserves the existing 12-match schedule when present **and valid** (6 weeks × 2 matches); otherwise generates a new valid 6-week schedule (`SIMULATION_SEED`)
+- After reset, `GET /api/v1/league/state` returns `current_week: 0`, empty `current_week_matches`, and zeroed standings
+- Predictions remain unavailable until week 4 has been played (`current_week >= 4`)
 
 Import [`docs/postman_collection.json`](docs/postman_collection.json) for a full Postman collection (`{{base_url}}` defaults to `http://localhost:8080`).
 
@@ -164,7 +171,9 @@ SQL migrations live in `migrations/` and are applied with `make migrate` (requir
 | Migration | Purpose |
 |-----------|---------|
 | `000001_init.up.sql` | `teams`, `matches`, `league_state` tables and seed teams |
-| `000002_seed_fixtures.up.sql` | Round-robin fixtures for 4 weeks |
+| `000002_seed_fixtures.up.sql` | Placeholder (fixtures generated on reset) |
+| `000003_six_week_league.up.sql` | 6-week league constraints |
+| `000004_week_zero.up.sql` | `current_week` default 0, range 0–6 |
 
 Core tables:
 

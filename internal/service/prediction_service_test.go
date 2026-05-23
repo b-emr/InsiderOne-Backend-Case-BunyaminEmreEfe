@@ -10,11 +10,11 @@ import (
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/simulation"
 )
 
-func TestPredictionService_BeforeWeek6(t *testing.T) {
+func TestPredictionService_BeforeWeek4(t *testing.T) {
 	svc := NewPredictionService(
 		&fakeTeamRepo{teams: []domain.Team{{ID: 1, Name: "A"}}},
 		&fakeMatchRepo{},
-		&fakeLeagueRepo{state: domain.LeagueState{CompletedWeeks: 5, CurrentWeek: 6}},
+		&fakeLeagueRepo{state: domain.LeagueState{CompletedWeeks: 3, CurrentWeek: 3}},
 		simulation.NewStrengthSimulator(),
 		100,
 		1,
@@ -41,7 +41,7 @@ func TestPredictionService_ProbabilitiesSumTo100(t *testing.T) {
 	svc := NewPredictionService(
 		&fakeTeamRepo{teams: teams},
 		&fakeMatchRepo{matches: matches},
-		&fakeLeagueRepo{state: domain.LeagueState{CompletedWeeks: 6, CurrentWeek: 7}},
+		&fakeLeagueRepo{state: domain.LeagueState{CompletedWeeks: 4, CurrentWeek: 4}},
 		simulation.NewStrengthSimulator(),
 		2000,
 		99,
@@ -91,7 +91,7 @@ func TestPredictionService_LeaderHasHigherProbability(t *testing.T) {
 	svc := NewPredictionService(
 		&fakeTeamRepo{teams: teams},
 		&fakeMatchRepo{matches: matches},
-		&fakeLeagueRepo{state: domain.LeagueState{CompletedWeeks: 6, CurrentWeek: 7}},
+		&fakeLeagueRepo{state: domain.LeagueState{CompletedWeeks: 4, CurrentWeek: 4}},
 		simulation.NewStrengthSimulator(),
 		5000,
 		7,
@@ -127,7 +127,7 @@ func TestPredictionService_Deterministic(t *testing.T) {
 		return NewPredictionService(
 			&fakeTeamRepo{teams: teams},
 			&fakeMatchRepo{matches: matches},
-			&fakeLeagueRepo{state: domain.LeagueState{CompletedWeeks: 6}},
+			&fakeLeagueRepo{state: domain.LeagueState{CompletedWeeks: 4, CurrentWeek: 4}},
 			simulation.NewStrengthSimulator(),
 			500,
 			12345,
