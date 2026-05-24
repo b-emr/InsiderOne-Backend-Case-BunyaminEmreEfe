@@ -40,6 +40,20 @@ Verify the server:
 curl http://localhost:8080/health
 ```
 
+## League rules
+
+| Rule | Value |
+|------|--------|
+| Teams | 4 |
+| Weeks | 6 |
+| Matches per week | 2 |
+| Total matches | 12 |
+| Each team per week | Plays exactly once |
+| Each pair per season | Plays exactly twice |
+| Consecutive rematches | Same pair never plays in back-to-back weeks |
+
+Fixtures are generated in Go (`domain.GenerateSchedule`) on reset when no valid schedule exists. `domain.ValidateSchedule` and `domain.ValidateStoredFixtures` enforce the rules above.
+
 ## Web UI
 
 Open **http://localhost:8080** after `make run`. The page loads league state from `GET /api/v1/league/state` and renders three panels:
@@ -123,6 +137,49 @@ Base URL: `http://localhost:8080`
 - Returns the same shape as `GET /api/v1/teams/{id}` on success
 
 Standings in `GET /api/v1/league/state` and `GET /api/v1/league/table` include `team_id` on each row for UI navigation.
+
+### League state response (`GET /api/v1/league/state`)
+
+| Field | Meaning |
+|-------|---------|
+| `current_week` | Latest completed week (0–6) |
+| `is_finished` | `true` only after week 6 is fully played |
+| `standings` | All 4 teams with `team_id`, points, W/D/L, GD |
+| `current_week_matches` | 2 played matches for `current_week`; empty at week 0 |
+| `predictions.available` | `true` when `current_week >= 4` |
+| `champion` | Set when `is_finished` is true |
+
+## Regression verification
+
+Automated checks (run with `make test`):
+
+| Area | Tests |
+|------|--------|
+| Fixture rules | `internal/domain/schedule_test.go` — 100 seeds validated |
+| Week progression | `internal/service/league_service_progression_test.go` — 6 weeks, 2 matches/week, predictions at week 4 |
+| Reset | Week 0, empty matches, predictions hidden |
+| Play All | Stops at 12 matches / week 6 |
+| Team API | GET/PUT strength validation |
+| Simulator | Deterministic seed, attack/defense influence |
+
+Manual UI checklist (http://localhost:8080):
+
+1. **Reset League** → Week 0 of 6, empty match panel, zeroed table, predictions unavailable.
+2. **Next Week** × 6 → each step shows 2 results; header advances; table updates.
+3. After week 3 → predictions hidden. After week 4 → predictions visible immediately.
+4. **Play All** from week 0 → season completes at week 6; action buttons disabled.
+5. Click a **League Table** row → team detail modal; edit `attack_power` / `defense_power` and **Save** → detail and table refresh.
+
+Live API smoke (after `make run`):
+
+```bash
+export BASE_URL="http://localhost:8080"
+curl -X POST "$BASE_URL/api/v1/league/reset"
+curl "$BASE_URL/api/v1/league/state"   # current_week: 0
+curl -X POST "$BASE_URL/api/v1/league/play-next-week"  # repeat through week 4 for predictions
+curl "$BASE_URL/api/v1/teams/1"
+curl -X PUT "$BASE_URL/api/v1/teams/1" -H "Content-Type: application/json" -d '{"attack_power":80,"defense_power":73}'
+```
 
 ## Sample `curl` commands
 

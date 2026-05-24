@@ -121,3 +121,25 @@ func TestValidateStoredFixtures_AcceptsGeneratedSchedule(t *testing.T) {
 		t.Fatalf("ValidateStoredFixtures: %v", err)
 	}
 }
+
+func TestGenerateSchedule_AllSeedsMeetLeagueRules(t *testing.T) {
+	teams := []Team{
+		{ID: 1, Name: "A"},
+		{ID: 2, Name: "B"},
+		{ID: 3, Name: "C"},
+		{ID: 4, Name: "D"},
+	}
+
+	for seed := int64(1); seed <= 100; seed++ {
+		fixtures, err := GenerateSchedule(teams, seed)
+		if err != nil {
+			t.Fatalf("seed %d: GenerateSchedule: %v", seed, err)
+		}
+		if len(fixtures) != TotalMatches {
+			t.Fatalf("seed %d: want %d matches, got %d", seed, TotalMatches, len(fixtures))
+		}
+		if err := ValidateSchedule(fixtures); err != nil {
+			t.Fatalf("seed %d: ValidateSchedule: %v", seed, err)
+		}
+	}
+}

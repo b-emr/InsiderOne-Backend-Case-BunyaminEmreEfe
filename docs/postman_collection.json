@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "insider-one-league-api",
     "name": "Insider One League API",
-    "description": "Football league simulation API (v1). Import into Postman and set {{base_url}} if needed (default http://localhost:8080).",
+    "description": "Football league simulation API (v1). 4 teams, 6 weeks, 12 matches. Import into Postman and set {{base_url}} if needed (default http://localhost:8080).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -16,6 +16,10 @@
     },
     {
       "key": "match_id",
+      "value": "1"
+    },
+    {
+      "key": "team_id",
       "value": "1"
     }
   ],
@@ -52,7 +56,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "league", "reset"]
             },
-            "description": "Reset match results, league state, and ensure fixtures exist."
+            "description": "Clear all match results, reset to week 0, preserve or regenerate valid 6-week fixtures (12 matches)."
           },
           "response": []
         },
@@ -66,7 +70,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "league", "state"]
             },
-            "description": "Frontend aggregate: standings, current week matches, predictions, champion."
+            "description": "Frontend aggregate: current_week (0–6), standings with team_id, current week matches, predictions, champion."
           },
           "response": []
         },
@@ -94,7 +98,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "league", "play-next-week"]
             },
-            "description": "Simulate all unplayed matches in the earliest remaining week."
+            "description": "Simulate exactly one week (2 matches). Returns played matches for that week."
           },
           "response": []
         },
@@ -108,7 +112,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "league", "play-all"]
             },
-            "description": "Simulate every remaining unplayed week in order."
+            "description": "Simulate all remaining weeks in order (stops at week 6; 12 matches total)."
           },
           "response": []
         }
@@ -141,7 +145,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "weeks"]
             },
-            "description": "Week numbers that have fixtures."
+            "description": "Week numbers that have fixtures (1–6)."
           },
           "response": []
         },
@@ -155,7 +159,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "weeks", "{{week}}", "matches"]
             },
-            "description": "Matches for a single week. Set {{week}} (1–4)."
+            "description": "Matches for a single week. Set {{week}} (1–6)."
           },
           "response": []
         },
@@ -185,6 +189,48 @@
       ]
     },
     {
+      "name": "Teams",
+      "item": [
+        {
+          "name": "Get Team Detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/teams/{{team_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "teams", "{{team_id}}"]
+            },
+            "description": "Team profile (id, name, attack_power, defense_power), current standing, and all team fixtures."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Team Strength",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attack_power\": 80,\n  \"defense_power\": 73\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/teams/{{team_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "teams", "{{team_id}}"]
+            },
+            "description": "Update attack_power and defense_power only (1–100). Rejects unknown fields. Returns updated team detail."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Predictions",
       "item": [
         {
@@ -197,7 +243,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "predictions"]
             },
-            "description": "Championship probability percentages (available after week 4 is complete)."
+            "description": "Championship probability percentages. Available when current_week >= 4 (immediately after week 4 is played)."
           },
           "response": []
         }

@@ -1227,3 +1227,31 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Run `make migrate` on existing databases to apply `000005_team_power.up.sql`.
 - For a clean local DB: `docker compose down -v && docker compose up -d && make migrate`.
+
+---
+
+## Prompt 33 — Final regression pass (six-week league UI and backend)
+
+**User prompt:**
+> Run a final regression pass for the six-week league UI and backend behavior.
+>
+> Verify fixture rules, UI behavior, API behavior; update README, ui-roadmap, prompt-log, postman_collection. No new features.
+
+**Cursor output summary:**
+- Ran `go test ./...` — all packages pass.
+- Added `TestGenerateSchedule_AllSeedsMeetLeagueRules` (seeds 1–100) for fixture invariant regression.
+- Live API smoke not run in this session (PostgreSQL container was stopped); unit/service tests cover week progression, predictions at week 4, play-all, reset, and team PUT validation.
+- Updated README with league rules table, league state field reference, and regression verification checklist.
+- Updated `docs/ui-roadmap.md` with implementation status vs original plan and completed phase checkboxes.
+- Rewrote `docs/postman_collection.json` with Teams folder, `PUT /api/v1/teams/{id}`, and corrected 6-week descriptions.
+
+**Files changed:**
+- `internal/domain/schedule_test.go`
+- `README.md`
+- `docs/ui-roadmap.md`
+- `docs/postman_collection.json`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- For live API smoke: `docker compose up -d && make migrate && make run`, then follow README regression curl steps.
+- UI manual checklist in README and `docs/ui-roadmap.md` testing section.

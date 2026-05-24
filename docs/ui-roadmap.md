@@ -155,46 +155,54 @@ web/static/
 - Centralized `showError(message)` and `setLoading(true|false)`.
 - No business logic duplicated (no local points calculation).
 
+## Implementation status (May 2026)
+
+The roadmap below was written before implementation. Current status:
+
+| Item | Status |
+|------|--------|
+| Static UI (`web/static/`) | Implemented |
+| `GET /api/v1/league/state` | Implemented |
+| 6-week progression (week 0 → 6) | Implemented |
+| Next Week / Play All / Reset League buttons | Implemented |
+| Predictions at `current_week >= 4` | Implemented |
+| Team detail modal (`GET /api/v1/teams/{id}`) | Implemented |
+| Team strength edit (`PUT /api/v1/teams/{id}`) | Implemented — `attack_power`, `defense_power` only |
+| Match result inline edit in UI | Not implemented (API exists) |
+
+Deviations from original plan:
+
+- Header shows **Week N of 6** (not 4); season ends at week 6.
+- Match results panel shows the **latest completed week** (empty at week 0), not upcoming fixtures.
+- Predictions unlock **immediately after week 4 is played**, not after the full season.
+- **Reset League** button lives under Championship Predictions (not a separate dev-only control).
+- Team rows are **clickable**; strength edit is in a modal, not a separate page.
+
 ## Implementation phases
 
 ### Phase 0 — Documentation (current)
 
 - [x] This roadmap (`docs/ui-roadmap.md`).
-- [ ] Reviewer sign-off on scope.
 
-### Phase 1 — Static shell (no new API)
+### Phase 1 — Static shell
 
-- [ ] Add `web/static/index.html`, `styles.css`, `app.js`.
-- [ ] Serve `web/static` from Chi in `cmd/api/main.go` (e.g. `GET /` → `index.html`).
-- [ ] Load table + matches via existing endpoints; infer week from matches or hardcode week 1 for demo.
-- [ ] Wire **Next Week** / **Play All** with refresh.
-
-**Acceptance criteria**
-
-- Page loads at `http://localhost:8080/`.
-- Table renders after `GET /api/v1/league/table`.
-- Buttons trigger correct POSTs and update the table without manual refresh.
+- [x] Add `web/static/index.html`, `styles.css`, `app.js`.
+- [x] Serve `web/static` from Chi in `cmd/api/main.go`.
+- [x] Wire **Next Week** / **Play All** / **Reset League** with refresh.
 
 ### Phase 2 — Aggregate endpoint + predictions UX
 
 - [x] Implement `GET /api/v1/league/state` (`LeagueUIComposer` + handler).
-- [ ] Switch `app.js` to single `loadState()` call.
-- [ ] Implement predictions panel rules (unavailable / percentages / champion).
-- [ ] Show `completed_weeks` and week label in header.
+- [x] Switch `app.js` to single `loadState()` call.
+- [x] Implement predictions panel rules (unavailable / percentages / champion).
+- [x] Show week label in header (Week 0–6).
 
-**Acceptance criteria**
+### Phase 3 — Polish
 
-- One GET paints full screen.
-- Before week 4: predictions panel shows unavailable message only.
-- After week 4 complete: percentages visible, sum ≈ 100%.
-- After Play All with full season: champion/final state visible, action buttons disabled.
-
-### Phase 3 — Polish (optional)
-
-- [ ] Reset button for demos (`POST /api/v1/league/reset`).
-- [ ] Match result inline edit.
-- [ ] Loading skeletons and accessible button labels.
-- [ ] Update README and Postman collection with `/league/state`.
+- [x] Reset button for demos (`POST /api/v1/league/reset`).
+- [x] Team detail modal and strength edit.
+- [ ] Match result inline edit in UI.
+- [x] Update README and Postman collection.
 
 ## Testing checklist (manual)
 
@@ -203,6 +211,7 @@ web/static/
 3. After **Next Week** at week 3: predictions still hidden. After week 4 is played: predictions visible immediately (do not wait for week 5).
 4. **Play All** from week 0 or mid-season → stops at week 6; no extra matches.
 5. Completed season: champion callout matches table leader; **Next Week** / **Play All** disabled.
+6. Click team row → detail modal loads; **Save** updates strength and refreshes league state.
 
 ## Out of scope (for case)
 
