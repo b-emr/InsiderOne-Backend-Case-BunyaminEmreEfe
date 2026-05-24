@@ -227,23 +227,30 @@ make helm-install-dev
 helm upgrade --install league-api ./charts/league-api -f ./charts/league-api/values-dev.yaml
 ```
 
-4. Verify:
+4. Verify deployment (in-cluster):
 
 ```bash
 kubectl get pods
 kubectl rollout status deployment/league-api
-kubectl port-forward svc/league-api 8080:80
-curl http://localhost:8080/ping
-curl http://localhost:8080/healthz
+kubectl get ingress -o wide
 ```
 
-5. Remove:
+5. **Debug only** — `kubectl port-forward` is **not** the Track A public URL. Use it temporarily on EC2 to confirm the Service:
+
+```bash
+kubectl port-forward svc/league-api 8080:80
+curl http://127.0.0.1:8080/ping
+```
+
+6. Remove:
 
 ```bash
 make helm-uninstall
 ```
 
 **Note:** Real secrets must not be committed. Use `--set secret.databaseUrl=...` or a private values file for production credentials.
+
+For **production-like public access** on EC2, see [Track A — Public URL (Nginx reverse proxy)](#track-a--public-url-nginx-reverse-proxy) and [docs/evidence/public-url.md](docs/evidence/public-url.md).
 
 ## Track A — EC2 bootstrap (minikube)
 
@@ -325,6 +332,75 @@ The script prints versions of `docker`, `kubectl`, `helm`, and `minikube` when f
 - **Delete** orphaned EBS volumes in the AWS console if you terminated instances without deleting volumes.
 
 Next manual steps (not part of this script): build/load the API image into minikube, deploy PostgreSQL, run migrations, then `helm upgrade --install` using [`charts/league-api`](charts/league-api).
+
+### Track A — Public URL (Nginx reverse proxy)
+
+After Helm deploy, the app is reachable **inside** the cluster via Ingress host **`league-api.dev.local`**. For a **public** demo URL on the EC2 public IP, use **Nginx on the EC2 host** — not `kubectl port-forward`.
+
+**Final public URL:**
+
+```text
+http://<EC2_PUBLIC_IP>
+```
+
+**Traffic flow:**
+
+```text
+EC2 :80 (security group)
+  → host Nginx (reverse proxy)
+  → http://<minikube-ip> (ingress-nginx)
+  → Kubernetes Ingress (Host: league-api.dev.local)
+  → Service league-api
+  → API pod :8080
+```
+
+1. Ensure the security group allows inbound **TCP 80**.
+2. Get minikube’s ingress IP on EC2: `minikube ip`
+3. Install and configure host Nginx:
+
+```bash
+sudo apt-get install -y nginx
+```
+
+Example site config (`/etc/nginx/sites-available/league-api`):
+
+```nginx
+server {
+    listen 80 default_server;
+    server_name _;
+
+    location / {
+        proxy_pass http://<minikube-ip>;
+        proxy_set_header Host league-api.dev.local;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+```bash
+sudo ln -sf /etc/nginx/sites-available/league-api /etc/nginx/sites-enabled/league-api
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+4. Verify (see [docs/evidence/public-url.md](docs/evidence/public-url.md) for evidence templates):
+
+```bash
+# Ingress
+kubectl get ingress -o wide
+
+# Through minikube ingress IP (Host header required)
+curl -H "Host: league-api.dev.local" "http://$(minikube ip)/ping"
+
+# Through host Nginx on EC2
+curl http://localhost/ping
+
+# From your laptop (public)
+curl "http://<EC2_PUBLIC_IP>/ping"
+```
+
+`kubectl port-forward` remains useful for **debugging** only; it is **not** part of the final Track A public exposure method.
 
 ## League rules
 
@@ -628,6 +704,8 @@ make docker-test-smoke
 | [docs/postman_collection.json](docs/postman_collection.json) | Postman collection for all v1 endpoints |
 | [charts/league-api/](charts/league-api/) | Helm chart for Kubernetes deployment |
 | [scripts/ec2-bootstrap.sh](scripts/ec2-bootstrap.sh) | Track A EC2 minikube bootstrap script |
+| [docs/evidence/ec2-bootstrap.md](docs/evidence/ec2-bootstrap.md) | EC2 minikube bootstrap evidence |
+| [docs/evidence/public-url.md](docs/evidence/public-url.md) | Track A public URL / Nginx reverse proxy evidence |
 
 ## AI-assisted development
 

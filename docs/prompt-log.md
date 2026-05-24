@@ -1407,3 +1407,23 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Evidence documents bootstrap success only; app Helm deploy is a separate step.
+
+---
+
+## Prompt 41 — Track A public URL documentation
+
+**User prompt:**
+> Document production-like public exposure for Track A: docs/evidence/public-url.md, traffic flow EC2:80 → host Nginx → minikube ingress → Ingress → service → pod, Nginx config with Host league-api.dev.local, port-forward debug-only note, README Nginx section, evidence placeholders for ingress/curl commands, prompt-log update. No app code changes.
+
+**Cursor output summary:**
+- Added `docs/evidence/public-url.md`: final URL `http://<EC2_PUBLIC_IP>`, traffic flow diagram, host Nginx `proxy_pass` + `Host` header, evidence command placeholders, port-forward marked debug-only, cleanup reminders.
+- README: new section "Track A — Public URL (Nginx reverse proxy)"; Helm verify steps split in-cluster vs debug port-forward; documentation table links.
+
+**Files changed:**
+- `docs/evidence/public-url.md`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Paste real command outputs into evidence placeholders after lab run.
+- Replace `<minikube-ip>` and `<EC2_PUBLIC_IP>` in Nginx config and curls.
