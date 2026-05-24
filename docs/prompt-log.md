@@ -1449,3 +1449,20 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Ensure GHCR package visibility allows pulls from EC2 (public package or imagePullSecret).
 - SSH auto-deploy from Actions is a future step.
+
+---
+
+## Prompt 43 — Fix Trivy action version in CI
+
+**User prompt:**
+> Fix GitHub Actions CI failure: replace aquasecurity/trivy-action@0.30.0 with @0.36.0. Keep workflow behavior unchanged. Update prompt-log.
+
+**Cursor output summary:**
+- Updated `.github/workflows/ci.yml` Trivy step from `aquasecurity/trivy-action@0.30.0` to `@0.36.0` (0.30.0 tag not found on GitHub).
+
+**Files changed:**
+- `.github/workflows/ci.yml`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Re-run the failed workflow on GitHub to confirm Trivy resolves and scans successfully.
