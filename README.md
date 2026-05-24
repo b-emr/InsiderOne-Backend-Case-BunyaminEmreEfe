@@ -404,13 +404,18 @@ curl "http://<EC2_PUBLIC_IP>/ping"
 
 ## CI/CD (GitHub Actions)
 
-Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
+Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) · Evidence: [`docs/evidence/ci-cd-ghcr.md`](docs/evidence/ci-cd-ghcr.md)
 
-| Trigger | Jobs | Image push to GHCR |
-|---------|------|-------------------|
-| `pull_request` | Go test → Docker build → Trivy scan | No |
-| Push to `main` | Go test → Docker build → Trivy scan → push | Yes |
-| Tag `v*` (e.g. `v1.0.0`) | Go test → Docker build → Trivy scan → push | Yes |
+- **Pull requests** run Go tests, Docker build, and Trivy scan — **no** GHCR push.
+- **Push to `main`** (and `v*` tags) runs the same pipeline, then pushes the image to **GHCR** after a successful scan.
+- **EC2 / minikube** deploys the GHCR image with Helm (`ghcr.io/b-emr/insider-league-api:latest` in the lab). The GHCR package is **public** for this case so minikube can pull without `imagePullSecrets`.
+- **Public demo URL:** [http://51.20.68.60/ping](http://51.20.68.60/ping) (EC2 Nginx → minikube ingress).
+
+| Trigger | Image push to GHCR |
+|---------|-------------------|
+| `pull_request` | No |
+| Push to `main` | Yes (`:latest` + `:sha`) |
+| Tag `v*` | Yes (`:tag` + `:sha`) |
 
 ### Pipeline steps
 
@@ -421,15 +426,11 @@ Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
 
 ### GHCR image naming
 
-Images are published to GitHub Container Registry:
-
 ```text
 ghcr.io/<owner>/insider-league-api:<git-sha>    # every build
 ghcr.io/<owner>/insider-league-api:latest       # main branch only
 ghcr.io/<owner>/insider-league-api:<tag>        # version tags only (e.g. v1.0.0)
 ```
-
-`<owner>` is the lowercase GitHub repository owner. Pull requests build and scan locally but **never push**.
 
 Dependabot (`.github/dependabot.yml`) opens weekly update PRs for GitHub Actions and Go modules.
 
@@ -440,36 +441,17 @@ make ci-local          # go mod download + go test ./...
 make docker-scan-local # docker build + Trivy scan (requires Trivy CLI)
 ```
 
-### Deploy a GHCR image to EC2 / minikube (Helm)
-
-On EC2 after bootstrap and Helm prerequisites (PostgreSQL, migrations):
-
-1. Authenticate to GHCR if the package is private (use a read-only PAT or `GITHUB_TOKEN` on the runner — manual deploy on EC2):
-
-```bash
-echo "$GITHUB_TOKEN" | docker login ghcr.io -u USERNAME --password-stdin
-```
-
-2. Pull or reference the image in minikube (example with minikube Docker daemon):
-
-```bash
-eval $(minikube docker-env)
-docker pull ghcr.io/<owner>/insider-league-api:latest
-```
-
-3. Upgrade Helm with the GHCR image:
+### Deploy GHCR image on EC2 / minikube (Helm)
 
 ```bash
 helm upgrade --install league-api ./charts/league-api \
   -f ./charts/league-api/values-dev.yaml \
-  --set image.repository=ghcr.io/<owner>/insider-league-api \
+  --set image.repository=ghcr.io/b-emr/insider-league-api \
   --set image.tag=latest \
   --set imagePullPolicy=Always
 ```
 
-Replace `<owner>` and `image.tag` with the commit SHA or release tag you want to deploy. Public access still uses **host Nginx → minikube ingress** (see [Track A — Public URL](#track-a--public-url-nginx-reverse-proxy)).
-
-SSH auto-deploy from GitHub Actions is **not** implemented yet.
+Public access uses **host Nginx → minikube ingress** (see [Track A — Public URL](#track-a--public-url-nginx-reverse-proxy)). SSH auto-deploy from GitHub Actions is **not** implemented yet.
 
 ## League rules
 
@@ -777,6 +759,7 @@ make docker-test-smoke
 | [scripts/ec2-bootstrap.sh](scripts/ec2-bootstrap.sh) | Track A EC2 minikube bootstrap script |
 | [docs/evidence/ec2-bootstrap.md](docs/evidence/ec2-bootstrap.md) | EC2 minikube bootstrap evidence |
 | [docs/evidence/public-url.md](docs/evidence/public-url.md) | Track A public URL / Nginx reverse proxy evidence |
+| [docs/evidence/ci-cd-ghcr.md](docs/evidence/ci-cd-ghcr.md) | CI/CD, GHCR, and Helm deployment evidence |
 | [.github/workflows/ci.yml](.github/workflows/ci.yml) | GitHub Actions CI/CD pipeline |
 
 ## AI-assisted development

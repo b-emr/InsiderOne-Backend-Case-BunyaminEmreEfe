@@ -1504,3 +1504,23 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Re-run workflow; scan runs against local image before push to GHCR.
+
+---
+
+## Prompt 46 — CI/CD and GHCR deployment evidence
+
+**User prompt:**
+> Add docs/evidence/ci-cd-ghcr.md with CI workflow summary, GHCR image ghcr.io/b-emr/insider-league-api:latest, Trivy behavior, public package rationale, Helm deploy command, public URL http://51.20.68.60, kubectl/helm/curl outputs. Update README CI section and prompt-log.
+
+**Cursor output summary:**
+- Created `docs/evidence/ci-cd-ghcr.md` with lab outputs (deployment image, rollout, pods, svc, ingress, helm list/history, curl pong on public IP).
+- README CI/CD section condensed: PR vs main behavior, GHCR public package note, live demo URL, Helm deploy example.
+- Documentation table links to evidence doc.
+
+**Files changed:**
+- `docs/evidence/ci-cd-ghcr.md`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Evidence reflects May 2026 EC2 lab (`51.20.68.60`, Helm revision 4).
