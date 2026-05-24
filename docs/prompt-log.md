@@ -1390,3 +1390,20 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Run as `ubuntu`, not `sudo ./scripts/ec2-bootstrap.sh`.
 - After first run, SSH again and re-run script to start minikube.
+
+---
+
+## Prompt 40 — EC2 minikube bootstrap evidence
+
+**User prompt:**
+> Add docs/evidence/ec2-bootstrap.md with actual minikube status, kubectl get nodes, kubectl get pods -A outputs from Ubuntu 24.04 EC2 Track A lab. Note ingress-nginx Running, completed admission jobs expected, MINIKUBE_MEMORY=1800, cleanup reminders. Update prompt-log. No app code changes.
+
+**Cursor output summary:**
+- Created `docs/evidence/ec2-bootstrap.md` capturing lab command outputs, environment metadata (Ubuntu 24.04, Track A, MINIKUBE_MEMORY=1800), ingress addon interpretation, and AWS cost cleanup reminders.
+
+**Files changed:**
+- `docs/evidence/ec2-bootstrap.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Evidence documents bootstrap success only; app Helm deploy is a separate step.
