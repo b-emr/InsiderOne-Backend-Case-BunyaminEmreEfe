@@ -245,6 +245,72 @@ make helm-uninstall
 
 **Note:** Real secrets must not be committed. Use `--set secret.databaseUrl=...` or a private values file for production credentials.
 
+## Track A — EC2 bootstrap (minikube)
+
+Track A runs **minikube on a fresh Ubuntu EC2 instance** and later exposes the app through a public URL (Ingress). Terraform is not used yet; provisioning is manual.
+
+The script [`scripts/ec2-bootstrap.sh`](scripts/ec2-bootstrap.sh) installs Docker, kubectl, Helm, and minikube, starts a local cluster with the **Docker driver**, and enables the **ingress** addon. It does **not** deploy the league API or run `helm install`.
+
+Print local instructions (does not run the script on your laptop):
+
+```bash
+make ec2-bootstrap-docs
+```
+
+### EC2 instance sizing
+
+| Requirement | Recommendation |
+|-------------|----------------|
+| CPUs | At least **2** (`MINIKUBE_CPUS=2`) |
+| RAM | At least **~2 GB** free for minikube (`MINIKUBE_MEMORY=2200` MB default) |
+| Instance type | `t3.small` (2 vCPU, 2 GiB) is a practical minimum; `t3.micro` is often too small |
+
+### Security group (manual in AWS console)
+
+| Port | Purpose | Guidance |
+|------|---------|----------|
+| **22** | SSH | Restrict to **your IP only** — never `0.0.0.0/0` for SSH in a demo |
+| **80** | HTTP (Ingress demo) | Open to the world only when you need a public demo URL |
+| **30000–32767** | NodePort range | Only if you expose services via NodePort instead of Ingress |
+
+The bootstrap script does **not** modify AWS security groups or open firewall ports.
+
+### Bootstrap steps (on the EC2 instance)
+
+```bash
+# 1. SSH into EC2
+ssh -i your-key.pem ubuntu@<ec2-public-ip>
+
+# 2. Clone the repo
+git clone <repo-url>
+cd InsiderOne-Backend-Case-BunyaminEmreEfe
+
+# 3. Make the script executable
+chmod +x scripts/ec2-bootstrap.sh
+
+# 4. Run bootstrap (optional env overrides shown)
+./scripts/ec2-bootstrap.sh
+# MINIKUBE_CPUS=2 MINIKUBE_MEMORY=2200 MINIKUBE_DRIVER=docker ./scripts/ec2-bootstrap.sh
+
+# 5. Log out and SSH back in (docker group membership)
+exit
+ssh -i your-key.pem ubuntu@<ec2-public-ip>
+
+# 6. Verify minikube
+kubectl get nodes
+minikube status
+```
+
+The script prints versions of `docker`, `kubectl`, `helm`, and `minikube` when finished.
+
+### Cost cleanup (after the demo)
+
+- **Stop or terminate** the EC2 instance when not in use.
+- **Release** any unused Elastic IP (EIPs cost money when not attached).
+- **Delete** orphaned EBS volumes in the AWS console if you terminated instances without deleting volumes.
+
+Next manual steps (not part of this script): build/load the API image into minikube, deploy PostgreSQL, run migrations, then `helm upgrade --install` using [`charts/league-api`](charts/league-api).
+
 ## League rules
 
 | Rule | Value |
@@ -546,6 +612,7 @@ make docker-test-smoke
 | [docs/prompt-log.md](docs/prompt-log.md) | Cursor prompt history for this case |
 | [docs/postman_collection.json](docs/postman_collection.json) | Postman collection for all v1 endpoints |
 | [charts/league-api/](charts/league-api/) | Helm chart for Kubernetes deployment |
+| [scripts/ec2-bootstrap.sh](scripts/ec2-bootstrap.sh) | Track A EC2 minikube bootstrap script |
 
 ## AI-assisted development
 

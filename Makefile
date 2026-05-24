@@ -24,13 +24,15 @@ HELM_NAMESPACE ?= default
 	docker-build docker-run docker-test-smoke \
 	compose-up compose-down compose-logs compose-ps compose-smoke \
 	helm-lint helm-template-dev helm-template-prod \
-	helm-install-dev helm-upgrade-dev helm-uninstall
+	helm-install-dev helm-upgrade-dev helm-uninstall \
+	ec2-bootstrap-docs
 
 help:
 	@echo "Targets: build run test fmt tidy migrate migrate-up"
 	@echo "         docker-up docker-down docker-build docker-run docker-test-smoke"
 	@echo "         compose-up compose-down compose-logs compose-ps compose-smoke"
 	@echo "         helm-lint helm-template-dev helm-template-prod helm-install-dev helm-upgrade-dev helm-uninstall"
+	@echo "         ec2-bootstrap-docs (Track A EC2 instructions — does not run bootstrap locally)"
 
 build:
 	@mkdir -p $(BIN_DIR)
@@ -133,3 +135,18 @@ helm-upgrade-dev:
 
 helm-uninstall:
 	helm uninstall $(HELM_RELEASE) --namespace $(HELM_NAMESPACE)
+
+ec2-bootstrap-docs:
+	@echo "Track A — EC2 bootstrap (run ON a fresh Ubuntu 22.04/24.04 EC2 instance, NOT on your laptop):"
+	@echo ""
+	@echo "  1. SSH into EC2"
+	@echo "  2. git clone <repo-url> && cd InsiderOne-Backend-Case-BunyaminEmreEfe"
+	@echo "  3. chmod +x scripts/ec2-bootstrap.sh"
+	@echo "  4. ./scripts/ec2-bootstrap.sh"
+	@echo "  5. Log out and SSH back in (docker group)"
+	@echo "  6. kubectl get nodes"
+	@echo ""
+	@echo "Optional env overrides:"
+	@echo "  MINIKUBE_CPUS=2 MINIKUBE_MEMORY=2200 MINIKUBE_DRIVER=docker ./scripts/ec2-bootstrap.sh"
+	@echo ""
+	@echo "See README.md section 'Track A — EC2 bootstrap' for instance sizing and security groups."

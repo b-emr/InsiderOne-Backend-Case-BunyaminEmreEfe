@@ -1349,3 +1349,24 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Load image into minikube before `helm-install-dev`; replace placeholder `DATABASE_URL` with cluster-reachable Postgres URL.
 - Run migrations against cluster Postgres separately (not auto on pod start).
+
+---
+
+## Prompt 38 — EC2 bootstrap script for Track A minikube
+
+**User prompt:**
+> Create scripts/ec2-bootstrap.sh for Ubuntu 22.04/24.04 EC2: Docker, kubectl, Helm, minikube (docker driver, ingress addon), configurable MINIKUBE_* env vars, verification steps. Makefile ec2-bootstrap-docs, README Track A section, prompt-log. No app deploy, no GitHub Actions, no Terraform.
+
+**Cursor output summary:**
+- Added `scripts/ec2-bootstrap.sh`: idempotent apt installs, Docker Engine via apt, kubectl/Helm/minikube binaries with amd64/arm64 detection, minikube start (2 CPU / 2200MB defaults), ingress addon, verification commands.
+- Handles docker group not yet active in shell via elevated minikube run + ownership fix.
+- Makefile `ec2-bootstrap-docs` prints EC2 instructions without executing the script locally.
+- README: instance sizing, security group notes, bootstrap steps, cost cleanup, link to script.
+
+**Files changed:**
+- `scripts/ec2-bootstrap.sh`
+- `Makefile`, `README.md`, `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Run bootstrap on EC2 only; log out/in after docker group change.
+- App deployment and helm install are separate follow-up steps.
