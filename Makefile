@@ -11,10 +11,19 @@ LDFLAGS := -X 'github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal
 	-X 'github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/version.Commit=$(COMMIT)' \
 	-X 'github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/version.BuildTime=$(BUILD_TIME)'
 
-.PHONY: help build run test fmt lint tidy docker-up docker-down migrate docker-build docker-run docker-test-smoke
+# Host-side DSN for psql/migrate against compose Postgres (published port 5433)
+COMPOSE_DATABASE_URL ?= postgres://league:league@localhost:5433/league?sslmode=disable
+SMOKE_BASE_URL ?= http://localhost:8080
+
+.PHONY: help build run test fmt lint tidy \
+	docker-up docker-down migrate migrate-up \
+	docker-build docker-run docker-test-smoke \
+	compose-up compose-down compose-logs compose-ps compose-smoke
 
 help:
-	@echo "Targets: build run test fmt tidy docker-up docker-down migrate docker-build docker-run docker-test-smoke"
+	@echo "Targets: build run test fmt tidy migrate migrate-up"
+	@echo "         docker-up docker-down docker-build docker-run docker-test-smoke"
+	@echo "         compose-up compose-down compose-logs compose-ps compose-smoke"
 
 build:
 	@mkdir -p $(BIN_DIR)
@@ -34,10 +43,24 @@ tidy:
 	go mod tidy
 
 docker-up:
-	docker compose up -d
+	docker compose up -d postgres
 
 docker-down:
 	docker compose down
+
+compose-up:
+	VERSION=$(VERSION) COMMIT=$(COMMIT) BUILD_TIME="$(BUILD_TIME)" \
+		docker compose up --build -d --wait
+	@$(MAKE) migrate-up
+
+compose-down:
+	docker compose down
+
+compose-logs:
+	docker compose logs -f
+
+compose-ps:
+	docker compose ps
 
 migrate:
 	@test -n "$$DATABASE_URL" || (echo "DATABASE_URL is required" && exit 1)
@@ -46,6 +69,11 @@ migrate:
 	psql "$$DATABASE_URL" -f migrations/000003_six_week_league.up.sql
 	psql "$$DATABASE_URL" -f migrations/000004_week_zero.up.sql
 	psql "$$DATABASE_URL" -f migrations/000005_team_power.up.sql
+
+migrate-up:
+	@export DATABASE_URL="$${DATABASE_URL:-$(COMPOSE_DATABASE_URL)}"; \
+	echo "Running migrations against $$DATABASE_URL"; \
+	$(MAKE) migrate
 
 docker-build:
 	docker build \
@@ -64,9 +92,13 @@ docker-run:
 		$(IMAGE_NAME):$(IMAGE_TAG)
 
 docker-test-smoke:
-	@echo "Smoke testing http://localhost:8080 ..."
-	@curl -sf http://localhost:8080/ping | grep -q '^pong$$'
-	@curl -sf http://localhost:8080/healthz | grep -q '"status":"ok"'
-	@curl -sf http://localhost:8080/version | grep -q '"version"'
-	@curl -sf http://localhost:8080/metrics | grep -q '# HELP'
-	@echo "Smoke tests passed."
+	@$(MAKE) compose-smoke SMOKE_BASE_URL=$(SMOKE_BASE_URL)
+
+compose-smoke:
+	@echo "Smoke testing $(SMOKE_BASE_URL) ..."
+	@curl -sf $(SMOKE_BASE_URL)/ping | grep -q '^pong$$'
+	@curl -sf $(SMOKE_BASE_URL)/healthz | grep -q '"status":"ok"'
+	@curl -sf $(SMOKE_BASE_URL)/version | grep -q '"version"'
+	@curl -sf $(SMOKE_BASE_URL)/metrics | grep -q '# HELP'
+	@curl -sf $(SMOKE_BASE_URL)/api/v1/league/state | grep -q '"current_week"'
+	@echo "Compose smoke tests passed."

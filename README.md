@@ -11,15 +11,52 @@ Go backend and static browser UI for a 4-team, 6-week football league simulation
 
 ## Setup
 
+### Option A — Full stack with Docker Compose (recommended)
+
+Runs PostgreSQL and the API in containers. The UI is at **http://localhost:8080**.
+
 ```bash
-# 1. Start PostgreSQL (host port 5433)
-docker compose up -d
+# 1. Start postgres + api, wait for health, then run migrations (localhost:5433)
+make compose-up
+
+# 2. Verify endpoints
+make compose-smoke
+
+# Open the UI
+open http://localhost:8080   # macOS; or visit in your browser
+```
+
+`compose-up` chains `migrate-up` after containers are healthy. Migrations still run from the **host** with `psql` (not inside the API process) so schema changes stay explicit and the API does not auto-migrate on every restart.
+
+To run migrations alone (e.g. after pulling new SQL files):
+
+```bash
+make migrate-up
+```
+
+Equivalent manual commands:
+
+```bash
+docker compose up --build -d --wait
+make migrate-up
+make compose-smoke
+```
+
+View logs: `make compose-logs` · Stop stack: `make compose-down` · Status: `make compose-ps`
+
+### Option B — Native Go API + Postgres in Docker
+
+Use this when developing the Go code locally without rebuilding the API image.
+
+```bash
+# 1. Start PostgreSQL only (host port 5433)
+make docker-up
 
 # 2. Set database connection (required for migrate and run)
 export DATABASE_URL="postgres://league:league@localhost:5433/league?sslmode=disable"
 
 # 3. Apply migrations
-make migrate
+make migrate-up
 
 # 4. Build and run the API + static UI
 make run
@@ -32,7 +69,16 @@ cp .env.example .env
 set -a && source .env && set +a
 ```
 
-The application reads configuration from the process environment (`HTTP_ADDR`, `DATABASE_URL`). It does **not** load `.env` automatically — export variables into your shell or configure your IDE.
+The application reads configuration from the process environment (`HTTP_ADDR`, `DATABASE_URL`). It does **not** load `.env` automatically — export variables into your shell or configure your IDE. The `api` service in `docker-compose.yml` sets `DATABASE_URL` inline (not from a mounted `.env` file).
+
+### Database URLs: host vs Docker network
+
+| Where the client runs | `DATABASE_URL` |
+|-------------------------|----------------|
+| Host (`psql`, `make migrate-up`, native `make run`) | `postgres://league:league@localhost:5433/league?sslmode=disable` |
+| `api` container (docker-compose) | `postgres://league:league@postgres:5432/league?sslmode=disable` |
+
+Postgres is published on host port **5433** (`5433:5432`) so local tools keep using `localhost:5433`. Containers on the compose network use the service name **`postgres`** and internal port **5432**.
 
 Verify the server:
 
@@ -74,7 +120,9 @@ Exposes Prometheus text format. Request metrics (`http_requests_total`, `http_re
 
 ## Docker
 
-The API ships with a multi-stage **Dockerfile** (Go builder + Alpine runtime). The image:
+The API ships with a multi-stage **Dockerfile** (Go builder + Alpine runtime). For local development, prefer **`make compose-up`** to run Postgres and the API together (see [Setup](#setup)).
+
+The image:
 
 - Runs as a non-root `app` user
 - Includes the compiled binary, `web/static/` UI assets, and `migrations/` for operational use
@@ -84,9 +132,11 @@ The API ships with a multi-stage **Dockerfile** (Go builder + Alpine runtime). T
 
 `.env` is **not** copied into the image. Provide configuration at runtime with `-e` flags or your orchestrator (e.g. `DATABASE_URL`, `HTTP_ADDR`).
 
-### Build and run
+### Build and run (API image only)
 
-Prerequisites: PostgreSQL running (`make docker-up`) and migrations applied (`make migrate`).
+Use this when you want a standalone API container against Postgres on the host (not the full compose stack).
+
+Prerequisites: PostgreSQL running (`make docker-up`) and migrations applied (`make migrate-up`).
 
 ```bash
 # Build image (VERSION/COMMIT/BUILD_TIME from Makefile defaults or overrides)
@@ -354,7 +404,7 @@ See [docs/architecture.md](docs/architecture.md) for a deeper layer-by-layer des
 
 ## Database schema and migrations
 
-SQL migrations live in `migrations/` and are applied with `make migrate` (requires `DATABASE_URL`).
+SQL migrations live in `migrations/` and are applied with `make migrate-up` (or `make migrate` when `DATABASE_URL` is set). Migrations are **not** run automatically on API startup.
 
 | Migration | Purpose |
 |-----------|---------|
@@ -407,6 +457,9 @@ make fmt      # gofmt + goimports
 make test     # unit tests
 make tidy     # go mod tidy
 make build    # build binary to bin/league-api
+make compose-up
+make migrate-up
+make compose-smoke
 make docker-build
 make docker-run
 make docker-test-smoke

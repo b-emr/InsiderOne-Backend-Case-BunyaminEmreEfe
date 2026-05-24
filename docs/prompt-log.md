@@ -1306,3 +1306,24 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Start Postgres and run migrations before `make docker-run`; `/healthz` returns 503 if the database is unreachable.
 - `docker-test-smoke` expects the container already listening on localhost:8080.
+
+---
+
+## Prompt 36 — Docker Compose API service
+
+**User prompt:**
+> Add the API service to docker-compose and make local containerized execution reproducible. compose-up/down/logs/ps, migrate-up, compose-smoke. Document host vs compose DATABASE_URL. No Helm/EC2.
+
+**Cursor output summary:**
+- Extended `docker-compose.yml` with `api` service: builds from Dockerfile, depends on postgres healthcheck, port 8080, internal `DATABASE_URL` to `postgres:5432`.
+- Kept postgres on host port `5433:5432` for host `psql` and `make migrate-up`.
+- Makefile: `compose-up` (`docker compose up --build -d`), `compose-down`, `compose-logs`, `compose-ps`, `migrate-up` (host DSN default), `compose-smoke` (ops + `/api/v1/league/state`). `docker-up` now starts postgres only for native dev.
+- README: Option A (full compose) vs Option B (native Go), host vs internal database URL table.
+
+**Files changed:**
+- `docker-compose.yml`, `Makefile`, `.env.example`, `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- After `make compose-up`, run `make migrate-up` once before first use.
+- `make compose-smoke` requires the stack running on localhost:8080.
