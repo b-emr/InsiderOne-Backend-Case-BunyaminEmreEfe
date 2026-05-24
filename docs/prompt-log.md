@@ -1283,3 +1283,26 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Scrape `/metrics` from Prometheus; point Kubernetes probes at `/healthz` (readiness) and `/ping` or `/healthz` (liveness as needed).
 - `make build` embeds git commit and UTC build time when git is available.
+
+---
+
+## Prompt 35 — Production Dockerfile and .dockerignore
+
+**User prompt:**
+> Implement a production-ready Dockerfile and .dockerignore for the Go API. Multi-stage build, non-root runtime, static UI and migrations in image, HEALTHCHECK on /healthz, build args for VERSION/COMMIT/BUILD_TIME, Makefile docker-build/docker-run/docker-test-smoke, README and prompt-log updates. No Helm/EC2 yet.
+
+**Cursor output summary:**
+- Added multi-stage `Dockerfile`: `golang:1.26.3-alpine` builder with `-ldflags` version metadata; `alpine:3.21` runtime with non-root `app` user, `wget` for HEALTHCHECK.
+- Image includes binary, `web/static/`, and `migrations/`; exposes 8080; HEALTHCHECK calls `/healthz`.
+- Added `.dockerignore` excluding `.git`, `.env`, build artifacts, local DB data, docs, and screenshots while keeping runtime assets.
+- Makefile: `docker-build` (build args), `docker-run` (port 8080, runtime env), `docker-test-smoke` (curl ping/healthz/version/metrics).
+- README Docker section with build/run/smoke examples and note that `.env` is not baked into the image.
+
+**Files changed:**
+- `Dockerfile`, `.dockerignore`
+- `Makefile`, `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Start Postgres and run migrations before `make docker-run`; `/healthz` returns 503 if the database is unreachable.
+- `docker-test-smoke` expects the container already listening on localhost:8080.

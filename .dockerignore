@@ -1,0 +1,44 @@
+# Version control
+.git
+.gitignore
+
+# Secrets and local env (never bake into the image)
+.env
+.env.*
+!.env.example
+
+# Go build artifacts
+bin/
+*.exe
+*.test
+*.out
+coverage.out
+
+# Local database data and temp files
+data/
+tmp/
+postgres_data/
+
+# IDE and editor
+.idea/
+.cursor/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Documentation and case materials (runtime assets web/static and migrations are kept)
+README.md
+AGENTS.md
+docs/
+*.pdf
+screenshots/
+*.png
+*.jpg
+
+# Docker build context noise
+Dockerfile.*
+docker-compose*.yml

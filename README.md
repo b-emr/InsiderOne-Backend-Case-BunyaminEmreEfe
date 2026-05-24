@@ -72,6 +72,60 @@ Metadata comes from, in order:
 
 Exposes Prometheus text format. Request metrics (`http_requests_total`, `http_request_duration_seconds`) are recorded by middleware with `method`, `path`, and `status` labels.
 
+## Docker
+
+The API ships with a multi-stage **Dockerfile** (Go builder + Alpine runtime). The image:
+
+- Runs as a non-root `app` user
+- Includes the compiled binary, `web/static/` UI assets, and `migrations/` for operational use
+- Exposes port **8080**
+- Defines a **HEALTHCHECK** against `GET /healthz`
+- Embeds `VERSION`, `COMMIT`, and `BUILD_TIME` at build time via `-ldflags`
+
+`.env` is **not** copied into the image. Provide configuration at runtime with `-e` flags or your orchestrator (e.g. `DATABASE_URL`, `HTTP_ADDR`).
+
+### Build and run
+
+Prerequisites: PostgreSQL running (`make docker-up`) and migrations applied (`make migrate`).
+
+```bash
+# Build image (VERSION/COMMIT/BUILD_TIME from Makefile defaults or overrides)
+make docker-build
+
+# Run container on http://localhost:8080 (connects to Postgres on host port 5433)
+make docker-run
+
+# In another terminal — smoke test operational endpoints
+make docker-test-smoke
+```
+
+Override build metadata:
+
+```bash
+make docker-build VERSION=1.0.0 COMMIT=abc123 BUILD_TIME=2026-05-23T12:00:00Z
+```
+
+Override runtime database URL:
+
+```bash
+DATABASE_URL='postgres://league:league@host.docker.internal:5433/league?sslmode=disable' make docker-run
+```
+
+Manual equivalent:
+
+```bash
+docker build \
+  --build-arg VERSION=dev \
+  --build-arg COMMIT=$(git rev-parse --short HEAD) \
+  --build-arg BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
+  -t league-api:dev .
+
+docker run --rm -p 8080:8080 \
+  --add-host=host.docker.internal:host-gateway \
+  -e DATABASE_URL='postgres://league:league@host.docker.internal:5433/league?sslmode=disable' \
+  league-api:dev
+```
+
 ## League rules
 
 | Rule | Value |
@@ -353,6 +407,9 @@ make fmt      # gofmt + goimports
 make test     # unit tests
 make tidy     # go mod tidy
 make build    # build binary to bin/league-api
+make docker-build
+make docker-run
+make docker-test-smoke
 ```
 
 ## Documentation
