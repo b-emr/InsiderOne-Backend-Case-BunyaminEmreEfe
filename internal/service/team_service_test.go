@@ -79,8 +79,8 @@ func TestTeamService_GetDetails(t *testing.T) {
 	if details.Team.ID != 1 || details.Team.Name != "Arsenal" {
 		t.Fatalf("team = %+v", details.Team)
 	}
-	if details.Team.Strength.Attack == 0 {
-		t.Fatal("expected attack rating")
+	if details.Team.Strength.AttackPower == 0 {
+		t.Fatal("expected attack_power rating")
 	}
 	if details.Standing.TeamID != 1 || details.Standing.Played != 1 || details.Standing.Points != 3 {
 		t.Fatalf("standing = %+v", details.Standing)
@@ -109,5 +109,40 @@ func TestTeamService_GetDetails_InvalidID(t *testing.T) {
 	_, err := svc.GetDetails(context.Background(), 0)
 	if !errors.Is(err, ErrInvalidTeamID) {
 		t.Fatalf("expected ErrInvalidTeamID, got %v", err)
+	}
+}
+
+func TestTeamService_UpdateStrength_Success(t *testing.T) {
+	teams := testTeams()
+	svc := NewTeamService(
+		&fakeTeamRepo{teams: teams},
+		&stubLeagueTable{table: domain.CalculateStandings(teams, nil)},
+		&stubMatchList{},
+	)
+
+	details, err := svc.UpdateStrength(context.Background(), 1, 88, 72)
+	if err != nil {
+		t.Fatalf("UpdateStrength: %v", err)
+	}
+	if details.Team.Strength.AttackPower != 88 || details.Team.Strength.DefensePower != 72 {
+		t.Fatalf("team strength = %+v", details.Team.Strength)
+	}
+}
+
+func TestTeamService_UpdateStrength_InvalidAttackPower(t *testing.T) {
+	svc := NewTeamService(&fakeTeamRepo{teams: testTeams()}, &stubLeagueTable{}, &stubMatchList{})
+
+	_, err := svc.UpdateStrength(context.Background(), 1, 0, 50)
+	if !errors.Is(err, ErrInvalidAttackPower) {
+		t.Fatalf("expected ErrInvalidAttackPower, got %v", err)
+	}
+}
+
+func TestTeamService_UpdateStrength_InvalidDefensePower(t *testing.T) {
+	svc := NewTeamService(&fakeTeamRepo{teams: testTeams()}, &stubLeagueTable{}, &stubMatchList{})
+
+	_, err := svc.UpdateStrength(context.Background(), 1, 50, 101)
+	if !errors.Is(err, ErrInvalidDefensePower) {
+		t.Fatalf("expected ErrInvalidDefensePower, got %v", err)
 	}
 }

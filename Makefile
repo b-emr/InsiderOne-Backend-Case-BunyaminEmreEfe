@@ -36,3 +36,4 @@ migrate:
 	psql "$$DATABASE_URL" -f migrations/000002_seed_fixtures.up.sql
 	psql "$$DATABASE_URL" -f migrations/000003_six_week_league.up.sql
 	psql "$$DATABASE_URL" -f migrations/000004_week_zero.up.sql
+	psql "$$DATABASE_URL" -f migrations/000005_team_power.up.sql

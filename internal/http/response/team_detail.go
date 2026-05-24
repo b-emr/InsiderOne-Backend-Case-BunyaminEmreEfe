@@ -5,14 +5,14 @@ import (
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/service"
 )
 
-// TeamDetailResponse is the payload for GET /api/v1/teams/{id}.
+// TeamDetailResponse is the payload for GET/PUT /api/v1/teams/{id}.
 type TeamDetailResponse struct {
-	ID       int64           `json:"id"`
-	Name     string          `json:"name"`
-	Attack   float64         `json:"attack"`
-	Defense  float64         `json:"defense"`
-	Standing domain.Standing `json:"standing"`
-	Matches  []domain.Match  `json:"matches"`
+	ID           int64            `json:"id"`
+	Name         string           `json:"name"`
+	AttackPower  float64          `json:"attack_power"`
+	DefensePower float64          `json:"defense_power"`
+	Standing     domain.Standing  `json:"standing"`
+	Matches      []domain.Match   `json:"matches"`
 }
 
 // TeamDetailFromService maps a service model to the HTTP response.
@@ -22,11 +22,11 @@ func TeamDetailFromService(details service.TeamDetails) TeamDetailResponse {
 		matches = []domain.Match{}
 	}
 	return TeamDetailResponse{
-		ID:       details.Team.ID,
-		Name:     details.Team.Name,
-		Attack:   details.Team.Strength.Attack,
-		Defense:  details.Team.Strength.Defense,
-		Standing: details.Standing,
-		Matches:  matches,
+		ID:           details.Team.ID,
+		Name:         details.Team.Name,
+		AttackPower:  details.Team.Strength.AttackPower,
+		DefensePower: details.Team.Strength.DefensePower,
+		Standing:     details.Standing,
+		Matches:      matches,
 	}
 }

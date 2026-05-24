@@ -22,7 +22,7 @@ func NewTeamRepository(db *sql.DB) *TeamRepository {
 var _ repository.TeamRepository = (*TeamRepository)(nil)
 
 const listTeamsSQL = `
-SELECT id, name, attack, defense
+SELECT id, name, attack_power, defense_power
 FROM teams
 ORDER BY id`
 
@@ -54,9 +54,17 @@ func (r *TeamRepository) ListTeams(ctx context.Context) ([]domain.Team, error) {
 }
 
 const getTeamByIDSQL = `
-SELECT id, name, attack, defense
+SELECT id, name, attack_power, defense_power
 FROM teams
 WHERE id = $1`
+
+const updateTeamStrengthSQL = `
+UPDATE teams
+SET attack_power = $1,
+    defense_power = $2,
+    updated_at = NOW()
+WHERE id = $3
+RETURNING id, name, attack_power, defense_power`
 
 // GetByID returns a single team by id.
 func (r *TeamRepository) GetByID(ctx context.Context, id int64) (domain.Team, error) {
@@ -71,6 +79,23 @@ func (r *TeamRepository) GetByID(ctx context.Context, id int64) (domain.Team, er
 	return team, nil
 }
 
+// UpdateStrength persists editable team strength ratings.
+func (r *TeamRepository) UpdateStrength(
+	ctx context.Context,
+	id int64,
+	attackPower, defensePower float64,
+) (domain.Team, error) {
+	row := r.db.QueryRowContext(ctx, updateTeamStrengthSQL, attackPower, defensePower, id)
+	team, err := scanTeam(row)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return domain.Team{}, repository.ErrNotFound
+		}
+		return domain.Team{}, fmt.Errorf("update team %d strength: %w", id, err)
+	}
+	return team, nil
+}
+
 type teamScanner interface {
 	Scan(dest ...any) error
 }
@@ -80,8 +105,8 @@ func scanTeam(row teamScanner) (domain.Team, error) {
 	if err := row.Scan(
 		&team.ID,
 		&team.Name,
-		&team.Strength.Attack,
-		&team.Strength.Defense,
+		&team.Strength.AttackPower,
+		&team.Strength.DefensePower,
 	); err != nil {
 		return domain.Team{}, err
 	}

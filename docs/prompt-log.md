@@ -1186,3 +1186,44 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Restart `make run` and click a team in the league table to verify the modal.
+
+---
+
+## Prompt 32 — Team edit: attack_power and defense_power only
+
+**User prompt:**
+> Update the team edit feature so only team strength attributes are editable.
+>
+> Requirements:
+> - Migrate attack/defense to attack_power/defense_power (1–100)
+> - PUT /api/v1/teams/{id} accepts only attack_power and defense_power
+> - Reject unsupported fields with 400; validate ranges
+> - Simulator uses both fields; deterministic with seed
+> - UI: editable inputs for strength only; save refreshes team + league state
+> - Tests and docs
+
+**Cursor output summary:**
+- Renamed domain `TeamStrength` fields to `AttackPower` / `DefensePower` with `MinTeamPower`/`MaxTeamPower` (1–100).
+- Migration `000005_team_power.up.sql` renames legacy columns and scales values; `000001_init.up.sql` seeds 1–100 ratings for fresh installs.
+- Added `TeamRepository.UpdateStrength`, `TeamService.UpdateStrength`, `PUT /api/v1/teams/{id}` with JSON whitelist via `DisallowUnknownFields`.
+- Simulator normalizes power to effective rating (`power / 50`) for expected goals; attack increases scoring, defense reduces conceding.
+- UI team modal: read-only profile/standing/matches; edit form for `attack_power`/`defense_power` only; Save calls PUT then refreshes detail and league state.
+- Tests for service/handler validation, simulator behavior, and unsupported field rejection.
+
+**Files changed:**
+- `internal/domain/team.go`
+- `internal/repository/team.go`, `internal/repository/postgres/team.go`
+- `internal/service/team.go`, `team_service.go`, `team_service_test.go`, `errors.go`
+- `internal/service/league_service_test.go`, `prediction_service_test.go`
+- `internal/simulation/strength_simulator.go`, `strength_simulator_test.go`
+- `internal/http/handler/team.go`, `team_test.go`
+- `internal/http/response/team_detail.go`
+- `internal/http/v1/routes.go`
+- `migrations/000001_init.up.sql`, `000005_team_power.up.sql`
+- `Makefile`
+- `web/static/app.js`, `styles.css`
+- `README.md`, `docs/ui-roadmap.md`, `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Run `make migrate` on existing databases to apply `000005_team_power.up.sql`.
+- For a clean local DB: `docker compose down -v && docker compose up -d && make migrate`.

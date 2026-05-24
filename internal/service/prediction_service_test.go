@@ -28,10 +28,10 @@ func TestPredictionService_BeforeWeek4(t *testing.T) {
 
 func TestPredictionService_ProbabilitiesSumTo100(t *testing.T) {
 	teams := []domain.Team{
-		{ID: 1, Name: "Arsenal", Strength: domain.TeamStrength{Attack: 1.2, Defense: 1.0}},
-		{ID: 2, Name: "Chelsea", Strength: domain.TeamStrength{Attack: 1.0, Defense: 1.0}},
-		{ID: 3, Name: "Liverpool", Strength: domain.TeamStrength{Attack: 1.0, Defense: 1.0}},
-		{ID: 4, Name: "Manchester City", Strength: domain.TeamStrength{Attack: 1.0, Defense: 1.0}},
+		{ID: 1, Name: "Arsenal", Strength: domain.TeamStrength{AttackPower: 85, DefensePower: 75}},
+		{ID: 2, Name: "Chelsea", Strength: domain.TeamStrength{AttackPower: 75, DefensePower: 75}},
+		{ID: 3, Name: "Liverpool", Strength: domain.TeamStrength{AttackPower: 75, DefensePower: 75}},
+		{ID: 4, Name: "Manchester City", Strength: domain.TeamStrength{AttackPower: 75, DefensePower: 75}},
 	}
 	matches := []domain.Match{
 		{ID: 1, Week: 1, HomeTeamID: 1, AwayTeamID: 2, Status: domain.MatchStatusPlayed, HomeGoals: intPtr(1), AwayGoals: intPtr(0)},
@@ -64,19 +64,19 @@ func TestPredictionService_ProbabilitiesSumTo100(t *testing.T) {
 func TestPredictionService_LeaderHasHigherProbability(t *testing.T) {
 	strong := domain.Team{
 		ID: 1, Name: "Strong",
-		Strength: domain.TeamStrength{Attack: 1.5, Defense: 0.85},
+		Strength: domain.TeamStrength{AttackPower: 92, DefensePower: 68},
 	}
 	weak := domain.Team{
 		ID: 2, Name: "Weak",
-		Strength: domain.TeamStrength{Attack: 0.7, Defense: 1.25},
+		Strength: domain.TeamStrength{AttackPower: 55, DefensePower: 88},
 	}
 	mid := domain.Team{
 		ID: 3, Name: "Mid",
-		Strength: domain.TeamStrength{Attack: 1.0, Defense: 1.0},
+		Strength: domain.TeamStrength{AttackPower: 75, DefensePower: 75},
 	}
 	other := domain.Team{
 		ID: 4, Name: "Other",
-		Strength: domain.TeamStrength{Attack: 0.9, Defense: 1.0},
+		Strength: domain.TeamStrength{AttackPower: 70, DefensePower: 75},
 	}
 	teams := []domain.Team{strong, weak, mid, other}
 
@@ -116,8 +116,8 @@ func TestPredictionService_LeaderHasHigherProbability(t *testing.T) {
 
 func TestPredictionService_Deterministic(t *testing.T) {
 	teams := []domain.Team{
-		{ID: 1, Name: "A", Strength: domain.TeamStrength{Attack: 1.1, Defense: 1.0}},
-		{ID: 2, Name: "B", Strength: domain.TeamStrength{Attack: 1.0, Defense: 1.0}},
+		{ID: 1, Name: "A", Strength: domain.TeamStrength{AttackPower: 82, DefensePower: 75}},
+		{ID: 2, Name: "B", Strength: domain.TeamStrength{AttackPower: 75, DefensePower: 75}},
 	}
 	matches := []domain.Match{
 		{ID: 10, Week: 4, HomeTeamID: 1, AwayTeamID: 2, Status: domain.MatchStatusScheduled},

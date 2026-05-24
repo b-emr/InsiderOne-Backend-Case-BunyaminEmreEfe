@@ -24,8 +24,8 @@ psql "$DATABASE_URL" -f migrations/000002_seed_fixtures.up.sql
 |--------|------|-------|
 | `id` | BIGSERIAL | Primary key |
 | `name` | TEXT | Unique team name |
-| `attack` | DOUBLE PRECISION | Simulation strength |
-| `defense` | DOUBLE PRECISION | Simulation strength |
+| `attack_power` | DOUBLE PRECISION | Offensive strength (1–100) |
+| `defense_power` | DOUBLE PRECISION | Defensive strength (1–100) |
 | `created_at` | TIMESTAMPTZ | |
 
 Seeded teams: Arsenal, Chelsea, Liverpool, Manchester City.
@@ -61,7 +61,7 @@ Singleton row (`id = 1`):
 ### All teams with strengths
 
 ```sql
-SELECT id, name, attack, defense
+SELECT id, name, attack_power, defense_power
 FROM teams
 ORDER BY id;
 ```

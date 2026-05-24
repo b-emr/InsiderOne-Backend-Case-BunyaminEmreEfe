@@ -16,10 +16,10 @@ type fakeTeamRepo struct {
 
 func testTeams() []domain.Team {
 	return []domain.Team{
-		{ID: 1, Name: "Arsenal", Strength: domain.TeamStrength{Attack: 1.10, Defense: 0.95}},
-		{ID: 2, Name: "Chelsea", Strength: domain.TeamStrength{Attack: 1.00, Defense: 1.00}},
-		{ID: 3, Name: "Liverpool", Strength: domain.TeamStrength{Attack: 1.05, Defense: 1.00}},
-		{ID: 4, Name: "Manchester City", Strength: domain.TeamStrength{Attack: 1.15, Defense: 0.90}},
+		{ID: 1, Name: "Arsenal", Strength: domain.TeamStrength{AttackPower: 80, DefensePower: 73}},
+		{ID: 2, Name: "Chelsea", Strength: domain.TeamStrength{AttackPower: 75, DefensePower: 75}},
+		{ID: 3, Name: "Liverpool", Strength: domain.TeamStrength{AttackPower: 78, DefensePower: 75}},
+		{ID: 4, Name: "Manchester City", Strength: domain.TeamStrength{AttackPower: 83, DefensePower: 70}},
 	}
 }
 
@@ -34,6 +34,18 @@ func (f *fakeTeamRepo) GetByID(_ context.Context, id int64) (domain.Team, error)
 		if t.ID == id {
 			return t, nil
 		}
+	}
+	return domain.Team{}, repository.ErrNotFound
+}
+
+func (f *fakeTeamRepo) UpdateStrength(_ context.Context, id int64, attackPower, defensePower float64) (domain.Team, error) {
+	for i, t := range f.teams {
+		if t.ID != id {
+			continue
+		}
+		f.teams[i].Strength.AttackPower = attackPower
+		f.teams[i].Strength.DefensePower = defensePower
+		return f.teams[i], nil
 	}
 	return domain.Team{}, repository.ErrNotFound
 }

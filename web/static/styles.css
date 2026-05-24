@@ -418,6 +418,45 @@ body.modal-open {
   border-bottom: none;
 }
 
+.team-edit-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.team-edit-field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+}
+
+.team-edit-field span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.team-edit-field input {
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 0.5rem 0.65rem;
+  font: inherit;
+}
+
+.team-edit-field input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.team-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.team-edit-error {
+  margin: 0;
+  color: var(--error);
+  font-size: 0.875rem;
+}
+
 .match-home {
   font-weight: 600;
   text-align: right;

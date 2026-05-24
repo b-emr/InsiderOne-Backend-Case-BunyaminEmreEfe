@@ -23,4 +23,5 @@ func RegisterRoutes(r chi.Router, h handler.Handlers) {
 	r.Get("/predictions", h.Prediction.Championship)
 
 	r.Get("/teams/{id}", h.Team.GetByID)
+	r.Put("/teams/{id}", h.Team.Update)
 }

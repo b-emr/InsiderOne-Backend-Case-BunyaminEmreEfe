@@ -71,12 +71,15 @@ After a successful reset, the UI shows **Week 0 of 6**, “No matches played yet
 - **Immediately after week 4 is played** (`current_week >= 4`, season ongoing or finished): Monte Carlo title percentages per team.
 - **Season finished** (after week 6): the final champion is shown prominently; predictions remain visible when available.
 
-### Team details
+### Team details and edit
 
 - Click any row in the **League Table** to open a team detail modal.
 - The UI calls `GET /api/v1/teams/{id}` using `team_id` from the league state standings.
 - The modal shows loading and error states while fetching.
-- Team profile fields, current statistics, and fixtures are rendered dynamically from the API response (no hardcoded field list).
+- **Read-only:** `id`, `name`, standing statistics, and fixtures.
+- **Editable:** only `attack_power` and `defense_power` (range 1–100).
+- **Save** sends `PUT /api/v1/teams/{id}` with `{ "attack_power": N, "defense_power": N }` only, then refreshes the team detail and league state.
+- Backend validation errors (invalid range, unsupported fields) are shown in the modal.
 
 Static assets live in `web/static/` (`index.html`, `styles.css`, `app.js`). See [docs/ui-roadmap.md](docs/ui-roadmap.md) for UI design notes and acceptance criteria.
 
@@ -98,14 +101,26 @@ Base URL: `http://localhost:8080`
 | PUT | `/api/v1/matches/{id}` | Edit a match result (recalculates standings) |
 | GET | `/api/v1/predictions` | Championship probabilities (after week 4 complete) |
 | GET | `/api/v1/teams/{id}` | Team profile, current standing, and all fixtures for that team |
+| PUT | `/api/v1/teams/{id}` | Update `attack_power` and `defense_power` only (returns team detail) |
 
-### Team detail
+### Team detail and edit
 
 `GET /api/v1/teams/{id}` returns:
 
-- Team fields from the database (`id`, `name`, `attack`, `defense`)
+- Team fields from the database (`id`, `name`, `attack_power`, `defense_power`)
 - Current calculated standing (same rules as the league table)
 - All matches involving the team (played and scheduled)
+
+`PUT /api/v1/teams/{id}` accepts **only**:
+
+```json
+{ "attack_power": 80, "defense_power": 73 }
+```
+
+- Rejects unknown JSON fields with **400**
+- Validates `attack_power` and `defense_power` are between **1** and **100**
+- Does not allow editing name, standings, or any derived statistics
+- Returns the same shape as `GET /api/v1/teams/{id}` on success
 
 Standings in `GET /api/v1/league/state` and `GET /api/v1/league/table` include `team_id` on each row for UI navigation.
 
@@ -141,6 +156,11 @@ curl "$BASE_URL/api/v1/predictions"
 
 # Team detail (profile + standing + fixtures)
 curl "$BASE_URL/api/v1/teams/1"
+
+# Update team strength (attack_power and defense_power only)
+curl -X PUT "$BASE_URL/api/v1/teams/1" \
+  -H "Content-Type: application/json" \
+  -d '{"attack_power":80,"defense_power":73}'
 ```
 
 Typical API flow: `POST /league/reset` → `play-next-week` (repeat up to 6 times) or `play-all` → `GET /league/table` → after week 4 is played, `GET /predictions` returns title percentages.
@@ -195,10 +215,11 @@ SQL migrations live in `migrations/` and are applied with `make migrate` (requir
 | `000002_seed_fixtures.up.sql` | Placeholder (fixtures generated on reset) |
 | `000003_six_week_league.up.sql` | 6-week league constraints |
 | `000004_week_zero.up.sql` | `current_week` default 0, range 0–6 |
+| `000005_team_power.up.sql` | Rename strength columns to `attack_power` / `defense_power` (1–100) |
 
 Core tables:
 
-- **`teams`** — name, attack/defense ratings
+- **`teams`** — name, `attack_power` / `defense_power` ratings (1–100)
 - **`matches`** — week, home/away teams, goals, `scheduled` / `played` status
 - **`league_state`** — single row tracking `current_week`, `completed_weeks`, `is_complete`
 

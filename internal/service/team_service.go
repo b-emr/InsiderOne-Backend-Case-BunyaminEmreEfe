@@ -67,6 +67,32 @@ func (s *TeamServiceImpl) GetDetails(ctx context.Context, teamID int64) (TeamDet
 	}, nil
 }
 
+// UpdateStrength updates editable team ratings and returns the refreshed team detail.
+func (s *TeamServiceImpl) UpdateStrength(
+	ctx context.Context,
+	teamID int64,
+	attackPower, defensePower float64,
+) (TeamDetails, error) {
+	if teamID <= 0 {
+		return TeamDetails{}, ErrInvalidTeamID
+	}
+	if !domain.ValidTeamPower(attackPower) {
+		return TeamDetails{}, ErrInvalidAttackPower
+	}
+	if !domain.ValidTeamPower(defensePower) {
+		return TeamDetails{}, ErrInvalidDefensePower
+	}
+
+	if _, err := s.teams.UpdateStrength(ctx, teamID, attackPower, defensePower); err != nil {
+		if errors.Is(err, repository.ErrNotFound) {
+			return TeamDetails{}, repository.ErrNotFound
+		}
+		return TeamDetails{}, fmt.Errorf("update team %d strength: %w", teamID, err)
+	}
+
+	return s.GetDetails(ctx, teamID)
+}
+
 func standingForTeam(table []domain.Standing, teamID int64) (domain.Standing, bool) {
 	for _, row := range table {
 		if row.TeamID == teamID {

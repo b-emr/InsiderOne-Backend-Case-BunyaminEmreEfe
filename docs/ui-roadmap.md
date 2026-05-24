@@ -79,6 +79,8 @@ web/static/
 
 **Display week for matches:** `current_week` (the latest completed week). At week 0 the match panel shows “No matches played yet.” After each **Next Week**, the UI shows that week’s 2 played results (e.g. “1st Week Match Result”).
 
+**Team detail modal:** clicking a league table row opens `GET /api/v1/teams/{id}`. Only `attack_power` and `defense_power` are editable via `PUT /api/v1/teams/{id}`; name and standings remain read-only.
+
 ## Mapping existing API
 
 | UI need | Endpoint |
@@ -91,6 +93,8 @@ web/static/
 | Next week | `POST /api/v1/league/play-next-week` |
 | Play all | `POST /api/v1/league/play-all` |
 | Predictions | `GET /api/v1/predictions` |
+| Team detail | `GET /api/v1/teams/{id}` |
+| Team strength edit | `PUT /api/v1/teams/{id}` |
 | Reset (dev) | `POST /api/v1/league/reset` |
 
 ## Button behavior

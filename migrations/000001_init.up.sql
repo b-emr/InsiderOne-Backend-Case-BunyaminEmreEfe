@@ -1,11 +1,12 @@
 -- Initial schema for 4-team league simulation (6 weeks, 2 matches per week).
 
 CREATE TABLE teams (
-    id          BIGSERIAL PRIMARY KEY,
-    name        TEXT        NOT NULL UNIQUE,
-    attack      DOUBLE PRECISION NOT NULL DEFAULT 1.0,
-    defense     DOUBLE PRECISION NOT NULL DEFAULT 1.0,
-    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    id            BIGSERIAL PRIMARY KEY,
+    name          TEXT             NOT NULL UNIQUE,
+    attack_power  DOUBLE PRECISION NOT NULL DEFAULT 50 CHECK (attack_power BETWEEN 1 AND 100),
+    defense_power DOUBLE PRECISION NOT NULL DEFAULT 50 CHECK (defense_power BETWEEN 1 AND 100),
+    created_at    TIMESTAMPTZ      NOT NULL DEFAULT NOW(),
+    updated_at    TIMESTAMPTZ      NOT NULL DEFAULT NOW()
 );
 
 CREATE TYPE match_status AS ENUM ('scheduled', 'played');
@@ -40,8 +41,8 @@ CREATE TABLE league_state (
 INSERT INTO league_state (id) VALUES (1);
 
 -- Seed teams (strengths are placeholders; tune during simulation implementation).
-INSERT INTO teams (name, attack, defense) VALUES
-    ('Arsenal', 1.10, 0.95),
-    ('Chelsea', 1.00, 1.00),
-    ('Liverpool', 1.05, 1.00),
-    ('Manchester City', 1.15, 0.90);
+INSERT INTO teams (name, attack_power, defense_power) VALUES
+    ('Arsenal', 80, 73),
+    ('Chelsea', 75, 75),
+    ('Liverpool', 78, 75),
+    ('Manchester City', 83, 70);

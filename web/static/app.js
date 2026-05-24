@@ -27,6 +27,9 @@
 
   let loading = false;
   let teamDetailLoading = false;
+  let currentTeamId = null;
+
+  const EDITABLE_TEAM_FIELDS = ["attack_power", "defense_power"];
 
   function setLoading(isLoading) {
     loading = isLoading;
@@ -313,9 +316,42 @@
     return '<section class="team-detail-section"><h3>Matches</h3>' + cards + "</section>";
   }
 
-  function renderTeamDetail(data) {
+  function isEditableTeamField(key) {
+    return EDITABLE_TEAM_FIELDS.indexOf(key) !== -1;
+  }
+
+  function renderTeamEditForm(data) {
+    const attack = data.attack_power != null ? data.attack_power : "";
+    const defense = data.defense_power != null ? data.defense_power : "";
+    return (
+      '<section class="team-detail-section team-edit-section">' +
+      "<h3>Edit Strength</h3>" +
+      '<form id="team-edit-form" class="team-edit-form">' +
+      '<label class="team-edit-field">' +
+      "<span>Attack Power (1–100)</span>" +
+      '<input id="team-edit-attack" name="attack_power" type="number" min="1" max="100" step="1" value="' +
+      escapeHTML(String(attack)) +
+      '" required />' +
+      "</label>" +
+      '<label class="team-edit-field">' +
+      "<span>Defense Power (1–100)</span>" +
+      '<input id="team-edit-defense" name="defense_power" type="number" min="1" max="100" step="1" value="' +
+      escapeHTML(String(defense)) +
+      '" required />' +
+      "</label>" +
+      '<p id="team-edit-error" class="team-edit-error" hidden></p>' +
+      '<div class="team-edit-actions">' +
+      '<button id="team-edit-save" type="submit" class="btn btn-primary">Save</button>' +
+      "</div>" +
+      "</form>" +
+      "</section>"
+    );
+  }
+
+  function renderTeamDetail(data, teamId) {
+    currentTeamId = teamId;
     const profileKeys = sortedObjectKeys(data).filter(function (key) {
-      return key !== "standing" && key !== "matches";
+      return key !== "standing" && key !== "matches" && !isEditableTeamField(key);
     });
     const profile = {};
     profileKeys.forEach(function (key) {
@@ -327,8 +363,17 @@
 
     els.teamModalBody.innerHTML =
       renderFieldSection("Team Profile", profile) +
+      renderTeamEditForm(data) +
       renderFieldSection("Current Statistics", data.standing || {}) +
       renderTeamMatches(data.matches || []);
+
+    const form = document.getElementById("team-edit-form");
+    if (form) {
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        saveTeamStrength();
+      });
+    }
   }
 
   function showTeamDetailLoading() {
@@ -359,11 +404,65 @@
     showTeamDetailLoading();
     try {
       const data = await fetchJSON(API.team(teamId));
-      renderTeamDetail(data);
+      renderTeamDetail(data, teamId);
     } catch (err) {
       showTeamDetailError("Could not load team details: " + err.message);
     } finally {
       teamDetailLoading = false;
+    }
+  }
+
+  function showTeamEditError(message) {
+    const errorEl = document.getElementById("team-edit-error");
+    if (!errorEl) return;
+    if (!message) {
+      errorEl.hidden = true;
+      errorEl.textContent = "";
+      return;
+    }
+    errorEl.hidden = false;
+    errorEl.textContent = message;
+  }
+
+  async function refreshLeagueState() {
+    const state = await fetchJSON(API.state);
+    renderState(state);
+  }
+
+  async function saveTeamStrength() {
+    if (!currentTeamId) return;
+
+    const attackInput = document.getElementById("team-edit-attack");
+    const defenseInput = document.getElementById("team-edit-defense");
+    const saveButton = document.getElementById("team-edit-save");
+    if (!attackInput || !defenseInput || !saveButton) return;
+
+    const attackPower = Number(attackInput.value);
+    const defensePower = Number(defenseInput.value);
+    showTeamEditError("");
+
+    if (!Number.isFinite(attackPower) || !Number.isFinite(defensePower)) {
+      showTeamEditError("Attack power and defense power must be numbers.");
+      return;
+    }
+
+    saveButton.disabled = true;
+    try {
+      const updated = await fetchJSON(API.team(currentTeamId), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          attack_power: attackPower,
+          defense_power: defensePower,
+        }),
+      });
+      renderTeamDetail(updated, currentTeamId);
+      await refreshLeagueState();
+      showStatus("Team strength updated.");
+    } catch (err) {
+      showTeamEditError(err.message);
+    } finally {
+      saveButton.disabled = false;
     }
   }
 

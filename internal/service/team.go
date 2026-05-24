@@ -13,7 +13,8 @@ type TeamDetails struct {
 	Matches  []domain.Match
 }
 
-// TeamService loads team profiles for the API.
+// TeamService loads and updates team profiles for the API.
 type TeamService interface {
 	GetDetails(ctx context.Context, teamID int64) (TeamDetails, error)
+	UpdateStrength(ctx context.Context, teamID int64, attackPower, defensePower float64) (TeamDetails, error)
 }
