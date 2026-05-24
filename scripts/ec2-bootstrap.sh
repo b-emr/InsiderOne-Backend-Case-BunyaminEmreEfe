@@ -11,8 +11,14 @@
 # Optional environment overrides:
 #   MINIKUBE_CPUS=2 MINIKUBE_MEMORY=2200 MINIKUBE_DRIVER=docker ./scripts/ec2-bootstrap.sh
 #
+# On small EC2 instances (e.g. t3.small), you may need less memory:
+#   MINIKUBE_MEMORY=1800 ./scripts/ec2-bootstrap.sh
+#
+# Validate syntax before uploading/running:
+#   bash -n scripts/ec2-bootstrap.sh
+#
 # After completion, log out and SSH back in if this is the first time you were
-# added to the docker group.
+# added to the docker group, then re-run the script (or run minikube start manually).
 
 set -euo pipefail
 
@@ -46,15 +52,18 @@ require_ubuntu() {
   esac
 }
 
-require_root_or_sudo() {
+require_not_root() {
   if [[ "${EUID}" -eq 0 ]]; then
-    SUDO=""
-    BOOTSTRAP_USER="${SUDO_USER:-ubuntu}"
-  elif command -v sudo >/dev/null 2>&1; then
+    die "Run as a normal user (e.g. ubuntu), not as root. This script uses sudo for apt/Docker only. minikube with the docker driver must not run as root."
+  fi
+}
+
+require_root_or_sudo() {
+  if command -v sudo >/dev/null 2>&1; then
     SUDO="sudo"
     BOOTSTRAP_USER="$(id -un)"
   else
-    die "Run as root or install sudo."
+    die "sudo is required for apt and Docker setup."
   fi
   log "Bootstrap user: ${BOOTSTRAP_USER}"
 }
@@ -157,30 +166,29 @@ install_minikube() {
   fi
 }
 
-run_minikube() {
-  if docker info >/dev/null 2>&1; then
-    "$@"
-    return
+require_docker_for_minikube() {
+  if ! docker info >/dev/null 2>&1; then
+    log "Docker is not available in this shell (docker group may not be active yet)."
+    log "Log out and SSH back in, then re-run:"
+    log "  ./scripts/ec2-bootstrap.sh"
+    log "Or start minikube manually:"
+    log "  minikube start --driver=${MINIKUBE_DRIVER} --cpus=${MINIKUBE_CPUS} --memory=${MINIKUBE_MEMORY}"
+    log "On small instances try: MINIKUBE_MEMORY=1800 ./scripts/ec2-bootstrap.sh"
+    return 1
   fi
-
-  log "Docker group not active in this shell; running minikube with elevated permissions..."
-  local home_dir
-  home_dir="$(eval echo "~${BOOTSTRAP_USER}")"
-  ${SUDO} env \
-    HOME="${home_dir}" \
-    USER="${BOOTSTRAP_USER}" \
-    MINIKUBE_HOME="${home_dir}/.minikube" \
-    minikube "$@"
-  ${SUDO} chown -R "${BOOTSTRAP_USER}:${BOOTSTRAP_USER}" \
-    "${home_dir}/.minikube" "${home_dir}/.kube" 2>/dev/null || true
+  return 0
 }
 
 start_minikube() {
+  if ! require_docker_for_minikube; then
+    return 0
+  fi
+
   log "Starting minikube (driver=${MINIKUBE_DRIVER}, cpus=${MINIKUBE_CPUS}, memory=${MINIKUBE_MEMORY}MB)..."
-  if run_minikube status -p minikube 2>/dev/null | grep -q "host: Running"; then
+  if minikube status -p minikube 2>/dev/null | grep -q "host: Running"; then
     log "minikube profile 'minikube' is already running."
   else
-    run_minikube start \
+    minikube start \
       --driver="${MINIKUBE_DRIVER}" \
       --cpus="${MINIKUBE_CPUS}" \
       --memory="${MINIKUBE_MEMORY}" \
@@ -188,10 +196,10 @@ start_minikube() {
   fi
 
   log "Enabling minikube ingress addon..."
-  run_minikube addons enable ingress
+  minikube addons enable ingress
 
   log "minikube cluster info:"
-  run_minikube status
+  minikube status
 }
 
 verify_setup() {
@@ -200,7 +208,11 @@ verify_setup() {
   kubectl version --client
   helm version
   minikube version
-  kubectl get nodes
+  if docker info >/dev/null 2>&1 && minikube status -p minikube 2>/dev/null | grep -q "host: Running"; then
+    kubectl get nodes
+  else
+    log "kubectl get nodes skipped — start minikube after docker group is active (log out/in, re-run script)."
+  fi
   log "=== Bootstrap complete ==="
   log "Next steps (manual, not run by this script):"
   log "  1. Log out/in if you were newly added to the docker group."
@@ -211,6 +223,7 @@ verify_setup() {
 
 main() {
   log "Track A EC2 bootstrap starting..."
+  require_not_root
   require_ubuntu
   require_root_or_sudo
   detect_arch

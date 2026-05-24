@@ -1370,3 +1370,23 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Run bootstrap on EC2 only; log out/in after docker group change.
 - App deployment and helm install are separate follow-up steps.
+
+---
+
+## Prompt 39 — Fix ec2-bootstrap.sh minikube start
+
+**User prompt:**
+> Fix scripts/ec2-bootstrap.sh: line 162 `start: command not found`. Call `minikube start` not bare `start`. No sudo minikube with docker driver. Clear logout/login message if docker group inactive. MINIKUBE_MEMORY=1800 note, bash -n docs, README and prompt-log updates.
+
+**Cursor output summary:**
+- Root cause: `run_minikube` executed `"$@"` without `minikube`, so `run_minikube start ...` ran shell command `start`.
+- Replaced with direct `minikube start` / `minikube addons` calls; removed sudo minikube path.
+- Added `require_not_root`, `require_docker_for_minikube` with re-run instructions; skip `kubectl get nodes` until cluster is up.
+- Documented `bash -n`, `MINIKUBE_MEMORY=1800`, two-phase bootstrap (logout/login then re-run).
+
+**Files changed:**
+- `scripts/ec2-bootstrap.sh`, `README.md`, `Makefile`, `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Run as `ubuntu`, not `sudo ./scripts/ec2-bootstrap.sh`.
+- After first run, SSH again and re-run script to start minikube.

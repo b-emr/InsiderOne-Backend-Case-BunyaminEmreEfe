@@ -262,7 +262,7 @@ make ec2-bootstrap-docs
 | Requirement | Recommendation |
 |-------------|----------------|
 | CPUs | At least **2** (`MINIKUBE_CPUS=2`) |
-| RAM | At least **~2 GB** free for minikube (`MINIKUBE_MEMORY=2200` MB default) |
+| RAM | At least **~2 GB** free for minikube (`MINIKUBE_MEMORY=2200` MB default; try `1800` on tight hosts) |
 | Instance type | `t3.small` (2 vCPU, 2 GiB) is a practical minimum; `t3.micro` is often too small |
 
 ### Security group (manual in AWS console)
@@ -277,6 +277,14 @@ The bootstrap script does **not** modify AWS security groups or open firewall po
 
 ### Bootstrap steps (on the EC2 instance)
 
+Validate script syntax before running (optional, on your laptop or EC2):
+
+```bash
+bash -n scripts/ec2-bootstrap.sh
+```
+
+On the EC2 instance:
+
 ```bash
 # 1. SSH into EC2
 ssh -i your-key.pem ubuntu@<ec2-public-ip>
@@ -288,18 +296,25 @@ cd InsiderOne-Backend-Case-BunyaminEmreEfe
 # 3. Make the script executable
 chmod +x scripts/ec2-bootstrap.sh
 
-# 4. Run bootstrap (optional env overrides shown)
+# 4. Run bootstrap as ubuntu (not root). Optional env overrides:
 ./scripts/ec2-bootstrap.sh
 # MINIKUBE_CPUS=2 MINIKUBE_MEMORY=2200 MINIKUBE_DRIVER=docker ./scripts/ec2-bootstrap.sh
 
-# 5. Log out and SSH back in (docker group membership)
+# On small instances (e.g. tight memory), try:
+# MINIKUBE_MEMORY=1800 ./scripts/ec2-bootstrap.sh
+
+# 5. If this was the first run, log out and SSH back in (docker group), then re-run:
 exit
 ssh -i your-key.pem ubuntu@<ec2-public-ip>
+cd InsiderOne-Backend-Case-BunyaminEmreEfe
+./scripts/ec2-bootstrap.sh
 
 # 6. Verify minikube
 kubectl get nodes
 minikube status
 ```
+
+**Important:** Run the script as a normal user (`ubuntu`), not `sudo ./scripts/ec2-bootstrap.sh`. minikube with the **docker** driver must not run as root. If Docker is not available in the current shell, the script installs tooling and asks you to log out/in instead of using `sudo` for `minikube start`.
 
 The script prints versions of `docker`, `kubectl`, `helm`, and `minikube` when finished.
 
