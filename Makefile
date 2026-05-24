@@ -25,14 +25,14 @@ HELM_NAMESPACE ?= default
 	compose-up compose-down compose-logs compose-ps compose-smoke \
 	helm-lint helm-template-dev helm-template-prod \
 	helm-install-dev helm-upgrade-dev helm-uninstall \
-	ec2-bootstrap-docs
+	ec2-bootstrap-docs ci-local docker-scan-local
 
 help:
 	@echo "Targets: build run test fmt tidy migrate migrate-up"
 	@echo "         docker-up docker-down docker-build docker-run docker-test-smoke"
 	@echo "         compose-up compose-down compose-logs compose-ps compose-smoke"
 	@echo "         helm-lint helm-template-dev helm-template-prod helm-install-dev helm-upgrade-dev helm-uninstall"
-	@echo "         ec2-bootstrap-docs (Track A EC2 instructions — does not run bootstrap locally)"
+	@echo "         ec2-bootstrap-docs ci-local docker-scan-local"
 
 build:
 	@mkdir -p $(BIN_DIR)
@@ -154,3 +154,11 @@ ec2-bootstrap-docs:
 	@echo "  MINIKUBE_MEMORY=1800 ./scripts/ec2-bootstrap.sh   # small instances"
 	@echo ""
 	@echo "See README.md section 'Track A — EC2 bootstrap' for instance sizing and security groups."
+
+ci-local:
+	go mod download
+	go test ./...
+
+docker-scan-local: docker-build
+	@command -v trivy >/dev/null 2>&1 || { echo "Install Trivy: https://aquasecurity.github.io/trivy/latest/getting-started/installation/"; exit 1; }
+	trivy image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 $(IMAGE_NAME):$(IMAGE_TAG)

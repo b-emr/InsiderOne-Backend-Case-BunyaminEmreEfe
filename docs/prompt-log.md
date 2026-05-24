@@ -1427,3 +1427,25 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Paste real command outputs into evidence placeholders after lab run.
 - Replace `<minikube-ip>` and `<EC2_PUBLIC_IP>` in Nginx config and curls.
+
+---
+
+## Prompt 42 — GitHub Actions CI/CD pipeline
+
+**User prompt:**
+> Implement GitHub Actions CI/CD for Track A: .github/workflows/ci.yml with Go test, Docker build, Trivy scan, GHCR push on main/tags only. Build args VERSION/COMMIT/BUILD_TIME. dependabot optional. Makefile ci-local/docker-scan-local. README CI/GHCR/Helm deploy docs. No AWS creds, no SSH auto-deploy. No app code changes.
+
+**Cursor output summary:**
+- Added `.github/workflows/ci.yml`: triggers on PR, push main, tags v*; jobs test + docker (build-push-action, Trivy CRITICAL/HIGH, GHCR login with GITHUB_TOKEN).
+- Image tags: `ghcr.io/<owner>/insider-league-api:<sha>`, `:latest` on main, `:<tag>` on version tags; no push on PR.
+- Added `.github/dependabot.yml` for github-actions and gomod weekly updates.
+- Makefile: `ci-local`, `docker-scan-local`.
+- README CI/CD section: workflow summary, GHCR naming, Trivy behavior, Helm deploy from GHCR on EC2/minikube.
+
+**Files changed:**
+- `.github/workflows/ci.yml`, `.github/dependabot.yml`
+- `Makefile`, `README.md`, `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Ensure GHCR package visibility allows pulls from EC2 (public package or imagePullSecret).
+- SSH auto-deploy from Actions is a future step.
