@@ -1466,3 +1466,20 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Re-run the failed workflow on GitHub to confirm Trivy resolves and scans successfully.
+
+---
+
+## Prompt 44 — Fix Trivy action tag (v prefix)
+
+**User prompt:**
+> Fix CI: aquasecurity/trivy-action@0.36.0 not found. Use valid released tag with v prefix: @v0.33.1. Keep workflow behavior unchanged. Update prompt-log.
+
+**Cursor output summary:**
+- Updated `.github/workflows/ci.yml`: `aquasecurity/trivy-action@0.36.0` → `@v0.33.1` (Trivy action tags require `v` prefix).
+
+**Files changed:**
+- `.github/workflows/ci.yml`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Re-run GitHub Actions workflow to verify action resolution and Trivy scan.

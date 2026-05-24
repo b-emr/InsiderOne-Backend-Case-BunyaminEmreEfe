@@ -98,7 +98,7 @@ jobs:
             BUILD_TIME=${{ steps.meta.outputs.build_time }}
 
       - name: Scan image with Trivy
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.33.1
         with:
           image-ref: ${{ steps.meta.outputs.image }}:${{ github.sha }}
           format: table
