@@ -38,7 +38,39 @@ Verify the server:
 
 ```bash
 curl http://localhost:8080/health
+curl http://localhost:8080/ping
+curl http://localhost:8080/healthz
+curl http://localhost:8080/version
+curl http://localhost:8080/metrics
 ```
+
+## Operational endpoints
+
+Production-style HTTP endpoints for DevOps readiness (Track A). League API routes and the static UI are unchanged.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/ping` | Plain-text liveness probe — returns `pong` |
+| GET | `/healthz` | JSON readiness probe — use for **Kubernetes liveness/readiness probes** |
+| GET | `/version` | JSON release metadata (`version`, `commit`, `build_time`) |
+| GET | `/metrics` | **Prometheus** scrape endpoint (default Go/process metrics plus HTTP request counters and latency) |
+| GET | `/health` | Legacy plain-text liveness check (`ok`) — kept for backward compatibility |
+
+### `/healthz`
+
+Returns `200` with `{"status":"ok"}` when the application is healthy. When a database connection is configured, the response also includes `"database":"ok"`. If the database ping fails, returns `503` with `"status":"error"` and `"database":"unavailable"`.
+
+### `/version`
+
+Metadata comes from, in order:
+
+1. Environment variables `VERSION`, `COMMIT`, `BUILD_TIME` (optional for local dev)
+2. Link-time `-ldflags` injected by `make build` (git short SHA and UTC build time)
+3. Safe defaults: `dev`, `unknown`, `unknown`
+
+### `/metrics`
+
+Exposes Prometheus text format. Request metrics (`http_requests_total`, `http_request_duration_seconds`) are recorded by middleware with `method`, `path`, and `status` labels.
 
 ## League rules
 
@@ -103,7 +135,11 @@ Base URL: `http://localhost:8080`
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/health` | Liveness check |
+| GET | `/health` | Legacy liveness check (plain text `ok`) |
+| GET | `/ping` | Liveness probe (`pong`) |
+| GET | `/healthz` | Readiness probe (JSON; includes database status when configured) |
+| GET | `/version` | Release metadata |
+| GET | `/metrics` | Prometheus metrics |
 | POST | `/api/v1/league/reset` | Clear results, reset to week 0, preserve or regenerate 6-week fixtures |
 | GET | `/api/v1/league/state` | Frontend aggregate: standings, week matches, predictions, champion |
 | GET | `/api/v1/league/table` | League standings |

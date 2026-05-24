@@ -1255,3 +1255,31 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - For live API smoke: `docker compose up -d && make migrate && make run`, then follow README regression curl steps.
 - UI manual checklist in README and `docs/ui-roadmap.md` testing section.
+
+---
+
+## Prompt 34 — DevOps readiness endpoints
+
+**User prompt:**
+> Implement DevOps readiness endpoints for the Go API: GET /ping, /healthz, /version, /metrics. Keep existing API and /health. Thin handlers, Prometheus metrics, config for version metadata, tests, README and prompt-log updates. No Dockerfile/Helm/EC2 yet.
+
+**Cursor output summary:**
+- Added `internal/http/ops` package with Ping, Healthz (optional DB ping), Version handlers and Prometheus metrics handler + HTTP request middleware.
+- Added `internal/version` for build metadata defaults overridable via `-ldflags` or env (`VERSION`, `COMMIT`, `BUILD_TIME`).
+- Extended `internal/config` with `BuildInfo()`; wired ops handlers and DB ping in `cmd/api/main.go`.
+- Registered routes in `internal/http/router.go` without changing v1 API or static UI; preserved legacy `GET /health`.
+- Makefile injects version/commit/build_time at link time; `.env.example` documents optional env vars.
+- Tests in `internal/http/ops/handlers_test.go` cover ping, healthz, version defaults, and Prometheus text format.
+
+**Files changed:**
+- `internal/http/ops/handlers.go`, `handlers_test.go`, `metrics.go`
+- `internal/version/version.go`
+- `internal/config/config.go`
+- `internal/http/router.go`
+- `cmd/api/main.go`
+- `Makefile`, `.env.example`, `README.md`, `go.mod`, `go.sum`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Scrape `/metrics` from Prometheus; point Kubernetes probes at `/healthz` (readiness) and `/ping` or `/healthz` (liveness as needed).
+- `make build` embeds git commit and UTC build time when git is available.

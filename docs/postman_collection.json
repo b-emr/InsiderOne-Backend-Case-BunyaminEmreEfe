@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "insider-one-league-api",
     "name": "Insider One League API",
-    "description": "Football league simulation API (v1). 4 teams, 6 weeks, 12 matches. Import into Postman and set {{base_url}} if needed (default http://localhost:8080).",
+    "description": "Football league simulation API (v1) with operational endpoints for DevOps readiness. 4 teams, 6 weeks, 12 matches. Import into Postman and set {{base_url}} if needed (default http://localhost:8080).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -25,10 +25,66 @@
   ],
   "item": [
     {
-      "name": "Health",
+      "name": "Operations",
       "item": [
         {
-          "name": "Health",
+          "name": "Ping",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/ping",
+              "host": ["{{base_url}}"],
+              "path": ["ping"]
+            },
+            "description": "Plain-text liveness probe. Returns HTTP 200 with body `pong`."
+          },
+          "response": []
+        },
+        {
+          "name": "Healthz",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/healthz",
+              "host": ["{{base_url}}"],
+              "path": ["healthz"]
+            },
+            "description": "JSON readiness probe for Kubernetes. Returns 200 with {\"status\":\"ok\"} and {\"database\":\"ok\"} when the database is reachable. Returns 503 if the database ping fails."
+          },
+          "response": []
+        },
+        {
+          "name": "Version",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/version",
+              "host": ["{{base_url}}"],
+              "path": ["version"]
+            },
+            "description": "Release metadata JSON: version, commit, build_time. Defaults to dev / unknown / unknown when not set via env or build flags."
+          },
+          "response": []
+        },
+        {
+          "name": "Metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/metrics",
+              "host": ["{{base_url}}"],
+              "path": ["metrics"]
+            },
+            "description": "Prometheus scrape endpoint. Returns text format with default process metrics and HTTP request counters/latency (http_requests_total, http_request_duration_seconds)."
+          },
+          "response": []
+        },
+        {
+          "name": "Health (legacy)",
           "request": {
             "method": "GET",
             "header": [],
@@ -37,7 +93,7 @@
               "host": ["{{base_url}}"],
               "path": ["health"]
             },
-            "description": "Liveness check."
+            "description": "Legacy plain-text liveness check. Returns HTTP 200 with body `ok`. Kept for backward compatibility."
           },
           "response": []
         }

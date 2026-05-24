@@ -12,6 +12,7 @@ import (
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/config"
 	httpapi "github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/http"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/http/handler"
+	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/http/ops"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/repository/postgres"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/service"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/simulation"
@@ -47,7 +48,14 @@ func main() {
 	teamSvc := service.NewTeamService(teamRepo, leagueSvc, matchSvc)
 
 	h := handler.NewHandlers(leagueSvc, matchSvc, predictionSvc, leagueUISvc, teamSvc)
-	router := httpapi.NewRouter(h)
+	router := httpapi.NewRouter(h, httpapi.RouterOptions{
+		Ops: ops.Handlers{
+			Build: cfg.BuildInfo(),
+			DBPing: func(ctx context.Context) error {
+				return db.PingContext(ctx)
+			},
+		},
+	})
 
 	srv := &http.Server{
 		Addr:         cfg.Addr(),
