@@ -1483,3 +1483,24 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Re-run GitHub Actions workflow to verify action resolution and Trivy scan.
+
+---
+
+## Prompt 45 — Trivy Docker image instead of GitHub Action
+
+**User prompt:**
+> Replace aquasecurity/trivy-action with official aquasec/trivy Docker container scan via docker run. Keep build/push/scan behavior, fail on HIGH/CRITICAL. Update README and prompt-log.
+
+**Cursor output summary:**
+- Removed `aquasecurity/trivy-action` from CI; scan step uses `docker run aquasec/trivy:latest image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed`.
+- Build loads image locally (`load: true`); Trivy scans before GHCR push; separate `docker push` step for main/tags only.
+- Dropped unused `security-events: write` permission.
+- README CI section updated to describe Trivy container scan.
+
+**Files changed:**
+- `.github/workflows/ci.yml`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Re-run workflow; scan runs against local image before push to GHCR.

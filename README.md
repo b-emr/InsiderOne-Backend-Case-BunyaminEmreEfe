@@ -416,7 +416,7 @@ Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
 
 1. **Go test** — `actions/setup-go` reads the version from `go.mod`; runs `go mod download` and `go test ./...`.
 2. **Docker build** — `docker/build-push-action` builds from the repo root `Dockerfile` with build args `VERSION`, `COMMIT`, `BUILD_TIME`.
-3. **Trivy scan** — `aquasecurity/trivy-action` scans the built image; fails on **CRITICAL** and **HIGH** severities (`ignore-unfixed: true`).
+3. **Trivy scan** — official `aquasec/trivy` container scans the locally built image before push; fails on **CRITICAL** and **HIGH** severities (`--ignore-unfixed`).
 4. **GHCR push** — only on push to `main` or version tags; uses `GITHUB_TOKEN` (no long-lived secrets).
 
 ### GHCR image naming
