@@ -176,6 +176,75 @@ docker run --rm -p 8080:8080 \
   league-api:dev
 ```
 
+## Helm (Kubernetes)
+
+A Helm chart under [`charts/league-api`](charts/league-api) deploys the API to Kubernetes. **Track A** targets **minikube on an AWS EC2 instance**; the chart is environment-agnostic and works with any cluster once the image is available and PostgreSQL is reachable.
+
+### Chart layout
+
+| File | Purpose |
+|------|---------|
+| `Chart.yaml` | Chart metadata |
+| `values.yaml` | Default values |
+| `values-dev.yaml` | Dev/minikube: 1 replica, lower resources, `league-api.dev.local` |
+| `values-prod.yaml` | Prod-style: 2 replicas, higher resources, TLS host placeholder |
+| `templates/deployment.yaml` | Deployment with probes, securityContext, env from ConfigMap/Secret |
+| `templates/service.yaml` | ClusterIP service (port 80 → container 8080) |
+| `templates/ingress.yaml` | Configurable Ingress |
+| `templates/configmap.yaml` | Non-secret config (`APP_ENV`, `HTTP_ADDR`, `SIMULATION_SEED`, …) |
+| `templates/secret.yaml` | `DATABASE_URL` (placeholder — replace before real deploy) |
+
+Probes use **`GET /healthz`**. Labels follow `app.kubernetes.io/*` conventions.
+
+### Local chart validation (no cluster required)
+
+```bash
+make helm-lint
+make helm-template-dev
+make helm-template-prod
+```
+
+### Deploy to Kubernetes (minikube / EC2 lab)
+
+1. Build and load the image into minikube (example):
+
+```bash
+eval $(minikube docker-env)
+make docker-build IMAGE_NAME=league-api IMAGE_TAG=dev
+```
+
+2. **Replace the placeholder `DATABASE_URL`** in `values-dev.yaml` (or override at install time) with a PostgreSQL URL reachable **from inside the cluster**, e.g.:
+
+```text
+postgres://league:YOUR_PASSWORD@postgres.default.svc.cluster.local:5432/league?sslmode=disable
+```
+
+3. Install or upgrade:
+
+```bash
+make helm-install-dev
+# or
+helm upgrade --install league-api ./charts/league-api -f ./charts/league-api/values-dev.yaml
+```
+
+4. Verify:
+
+```bash
+kubectl get pods
+kubectl rollout status deployment/league-api
+kubectl port-forward svc/league-api 8080:80
+curl http://localhost:8080/ping
+curl http://localhost:8080/healthz
+```
+
+5. Remove:
+
+```bash
+make helm-uninstall
+```
+
+**Note:** Real secrets must not be committed. Use `--set secret.databaseUrl=...` or a private values file for production credentials.
+
 ## League rules
 
 | Rule | Value |
@@ -460,6 +529,8 @@ make build    # build binary to bin/league-api
 make compose-up
 make migrate-up
 make compose-smoke
+make helm-lint
+make helm-template-dev
 make docker-build
 make docker-run
 make docker-test-smoke
@@ -474,6 +545,7 @@ make docker-test-smoke
 | [docs/ui-roadmap.md](docs/ui-roadmap.md) | Static UI goals, panels, and acceptance criteria |
 | [docs/prompt-log.md](docs/prompt-log.md) | Cursor prompt history for this case |
 | [docs/postman_collection.json](docs/postman_collection.json) | Postman collection for all v1 endpoints |
+| [charts/league-api/](charts/league-api/) | Helm chart for Kubernetes deployment |
 
 ## AI-assisted development
 

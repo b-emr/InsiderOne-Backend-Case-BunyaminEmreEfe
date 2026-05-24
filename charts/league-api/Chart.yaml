@@ -1,0 +1,6 @@
+apiVersion: v2
+name: league-api
+description: Helm chart for the Insider One Football League API (Go backend + static UI)
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

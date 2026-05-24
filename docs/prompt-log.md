@@ -1327,3 +1327,25 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - After `make compose-up`, run `make migrate-up` once before first use.
 - `make compose-smoke` requires the stack running on localhost:8080.
+
+---
+
+## Prompt 37 — Helm chart for Kubernetes
+
+**User prompt:**
+> Create a Helm chart under charts/league-api for deploying the Go league API to Kubernetes (minikube on EC2 for Track A). Deployment, Service, Ingress, ConfigMap, Secret, ServiceAccount, probes on /healthz, Makefile helm targets, README and prompt-log updates. No EC2/minikube bootstrap or GitHub Actions yet.
+
+**Cursor output summary:**
+- Added `charts/league-api` with Chart.yaml, values.yaml, values-dev.yaml, values-prod.yaml, and templates (Deployment, Service, Ingress, ConfigMap, Secret, ServiceAccount, _helpers.tpl, NOTES.txt).
+- Deployment: configurable image, port 8080, liveness/readiness on `/healthz`, resources, non-root securityContext, env from ConfigMap + Secret (`DATABASE_URL` placeholder).
+- Service: ClusterIP port 80 → targetPort 8080. Ingress configurable via values (hosts, paths, TLS, annotations).
+- Makefile: `helm-lint`, `helm-template-dev/prod`, `helm-install-dev`, `helm-upgrade-dev`, `helm-uninstall`.
+- README Helm section with minikube/EC2 Track A notes and DATABASE_URL replacement guidance.
+
+**Files changed:**
+- `charts/league-api/**`
+- `Makefile`, `README.md`, `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Load image into minikube before `helm-install-dev`; replace placeholder `DATABASE_URL` with cluster-reachable Postgres URL.
+- Run migrations against cluster Postgres separately (not auto on pod start).

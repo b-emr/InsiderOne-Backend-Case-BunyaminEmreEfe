@@ -15,15 +15,22 @@ LDFLAGS := -X 'github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal
 COMPOSE_DATABASE_URL ?= postgres://league:league@localhost:5433/league?sslmode=disable
 SMOKE_BASE_URL ?= http://localhost:8080
 
+HELM_CHART ?= charts/league-api
+HELM_RELEASE ?= league-api
+HELM_NAMESPACE ?= default
+
 .PHONY: help build run test fmt lint tidy \
 	docker-up docker-down migrate migrate-up \
 	docker-build docker-run docker-test-smoke \
-	compose-up compose-down compose-logs compose-ps compose-smoke
+	compose-up compose-down compose-logs compose-ps compose-smoke \
+	helm-lint helm-template-dev helm-template-prod \
+	helm-install-dev helm-upgrade-dev helm-uninstall
 
 help:
 	@echo "Targets: build run test fmt tidy migrate migrate-up"
 	@echo "         docker-up docker-down docker-build docker-run docker-test-smoke"
 	@echo "         compose-up compose-down compose-logs compose-ps compose-smoke"
+	@echo "         helm-lint helm-template-dev helm-template-prod helm-install-dev helm-upgrade-dev helm-uninstall"
 
 build:
 	@mkdir -p $(BIN_DIR)
@@ -102,3 +109,27 @@ compose-smoke:
 	@curl -sf $(SMOKE_BASE_URL)/metrics | grep -q '# HELP'
 	@curl -sf $(SMOKE_BASE_URL)/api/v1/league/state | grep -q '"current_week"'
 	@echo "Compose smoke tests passed."
+
+helm-lint:
+	helm lint $(HELM_CHART) -f $(HELM_CHART)/values-dev.yaml
+	helm lint $(HELM_CHART) -f $(HELM_CHART)/values-prod.yaml
+
+helm-template-dev:
+	helm template $(HELM_RELEASE) $(HELM_CHART) -f $(HELM_CHART)/values-dev.yaml
+
+helm-template-prod:
+	helm template $(HELM_RELEASE) $(HELM_CHART) -f $(HELM_CHART)/values-prod.yaml
+
+helm-install-dev:
+	helm upgrade --install $(HELM_RELEASE) $(HELM_CHART) \
+		-f $(HELM_CHART)/values-dev.yaml \
+		--namespace $(HELM_NAMESPACE) \
+		--create-namespace
+
+helm-upgrade-dev:
+	helm upgrade $(HELM_RELEASE) $(HELM_CHART) \
+		-f $(HELM_CHART)/values-dev.yaml \
+		--namespace $(HELM_NAMESPACE)
+
+helm-uninstall:
+	helm uninstall $(HELM_RELEASE) --namespace $(HELM_NAMESPACE)

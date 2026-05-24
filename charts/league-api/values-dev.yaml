@@ -1,0 +1,39 @@
+# Development overrides for minikube / Track A lab environments.
+
+replicaCount: 1
+
+image:
+  repository: league-api
+  tag: dev
+  pullPolicy: IfNotPresent
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+  hosts:
+    - host: league-api.dev.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+config:
+  appEnv: development
+  appPort: "8080"
+  logLevel: debug
+  httpAddr: ":8080"
+  simulationSeed: "42"
+  version: dev
+
+secret:
+  databaseUrl: postgres://league:REPLACE_ME@postgres:5432/league?sslmode=disable
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 32Mi
+  limits:
+    cpu: 100m
+    memory: 64Mi
