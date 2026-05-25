@@ -1583,3 +1583,28 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Wire `NewUserRepository` in `cmd/api` when auth service is implemented.
+
+---
+
+## Prompt 50 — AuthService with bcrypt and JWT
+
+**User prompt:**
+> Implement AuthService: bcrypt verify, jwt/v5 tokens, JWT_SECRET and JWT_EXPIRES_IN_MINUTES config, LoginResult without password hash, tests for login/claims/errors. Update .env.example, README, Helm secret. No UI yet.
+
+**Cursor output summary:**
+- Added `AuthService` / `AuthServiceImpl`: Login with GetByEmail + bcrypt, HS256 JWT claims (sub, email, role, team_id, exp, iat), `ParseToken` for tests/middleware later.
+- Added `LoginResult` with `domain.UserPublic`; `ErrInvalidCredentials` for unknown email and bad password.
+- Extended `config.Load` with `JWT_SECRET` (required for `APP_ENV=production`, documented local default otherwise) and `JWT_EXPIRES_IN_MINUTES`.
+- Helm: `JWT_SECRET` in Secret, `JWT_EXPIRES_IN_MINUTES` in ConfigMap.
+- Tests: valid login, invalid password, unknown email, claim verification.
+
+**Files changed:**
+- `internal/service/auth.go`, `auth_service.go`, `auth_service_test.go`
+- `internal/config/config.go`
+- `.env.example`, `README.md`
+- `charts/league-api/values.yaml`, `templates/configmap.yaml`, `templates/secret.yaml`
+- `go.mod`, `go.sum`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Wire `NewAuthService` and login handler in a follow-up step; UI login not implemented yet.

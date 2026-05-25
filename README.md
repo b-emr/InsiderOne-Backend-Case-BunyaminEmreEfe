@@ -707,6 +707,9 @@ Useful ad-hoc queries and schema notes: [docs/sql.md](docs/sql.md).
 |----------|---------|-------------|
 | `HTTP_ADDR` | `:8080` | API listen address |
 | `DATABASE_URL` | `postgres://league:league@localhost:5433/league?sslmode=disable` | PostgreSQL DSN (port **5433** matches `docker-compose.yml`) |
+| `JWT_SECRET` | `local-dev-only-jwt-secret-not-for-production` (dev only) | HMAC secret for JWT signing — **required** when `APP_ENV=production` |
+| `JWT_EXPIRES_IN_MINUTES` | `60` | Access token lifetime in minutes |
+| `APP_ENV` | `development` | When `production`, `JWT_SECRET` must be set explicitly |
 
 Copy [`.env.example`](.env.example) to `.env` for local development.
 

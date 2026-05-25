@@ -42,11 +42,14 @@ config:
   logLevel: info
   httpAddr: ":8080"
   simulationSeed: "42"
+  jwtExpiresInMinutes: "60"
   version: ""
 
 secret:
   # Replace with a Kubernetes-accessible PostgreSQL URL before deploying.
   databaseUrl: postgres://league:REPLACE_ME@postgres:5432/league?sslmode=disable
+  # Local/dev placeholder only — set a strong secret in production.
+  jwtSecret: local-dev-only-jwt-secret-not-for-production
 
 containerPort: 8080
 
