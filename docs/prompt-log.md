@@ -1729,3 +1729,24 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Production Helm installs must override `secret.jwtSecret`; chart default `CHANGE_ME_USE_STRONG_JWT_SECRET` is intentional placeholder only.
 - Compose does not mount `.env` automatically — export vars or rely on inline defaults in `docker-compose.yml`.
+
+---
+
+## Prompt 55 — Fix frontend logout UI state
+
+**User prompt:**
+> After Logout, UI still shows "Signed in as …" and Logout button. Clear token, in-memory user, cached user, re-render login panel immediately. Defensive check on load if no token. No backend changes.
+
+**Cursor output summary:**
+- Refactored auth UI: `clearAuthState()`, `updateAuthUI()` (replaces `renderAuthPanel`), `isLoggedIn()`, `ensureLoggedOutIfNoToken()`.
+- Logout clears localStorage token/user, `currentUser`, and `authUserInfo` DOM; toggles `hidden` on logged-in/out panels.
+- `buildFetchHeaders` only sends Bearer when `isLoggedIn()` (no stale token after logout).
+- CSS: `[hidden]` on auth panels uses `display: none !important` so `display: flex` does not keep logged-in panel visible.
+
+**Files changed:**
+- `web/static/app.js`
+- `web/static/styles.css`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Hard-refresh static assets if the browser caches old `app.js`.

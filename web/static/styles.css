@@ -100,6 +100,11 @@ body {
   gap: 0.75rem 1rem;
 }
 
+.auth-logged-in[hidden],
+.auth-logged-out[hidden] {
+  display: none !important;
+}
+
 .auth-user-info {
   margin: 0;
   font-size: 0.9rem;

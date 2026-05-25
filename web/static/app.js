@@ -61,17 +61,28 @@
     }
   }
 
+  function isLoggedIn() {
+    return !!getToken() && !!currentUser;
+  }
+
   function persistUser(user) {
+    if (!getToken()) {
+      clearAuthState();
+      return;
+    }
     currentUser = user || null;
-    if (user) {
-      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user));
+    if (currentUser) {
+      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(currentUser));
     } else {
       localStorage.removeItem(STORAGE_USER_KEY);
     }
-    renderAuthPanel();
+    updateAuthUI();
   }
 
   function loadStoredUser() {
+    if (!getToken()) {
+      return null;
+    }
     try {
       const raw = localStorage.getItem(STORAGE_USER_KEY);
       if (!raw) return null;
@@ -81,9 +92,40 @@
     }
   }
 
-  function clearAuth() {
+  function clearAuthUserDisplay() {
+    els.authUserInfo.textContent = "";
+    els.authUserInfo.innerHTML = "";
+  }
+
+  function updateAuthUI() {
+    const loggedIn = isLoggedIn();
+    els.authLoggedOut.hidden = loggedIn;
+    els.authLoggedIn.hidden = !loggedIn;
+    if (loggedIn) {
+      els.authUserInfo.innerHTML = "Signed in as " + formatUserLabel(currentUser);
+    } else {
+      clearAuthUserDisplay();
+    }
+  }
+
+  function clearAuthState() {
+    currentUser = null;
     setToken("");
-    persistUser(null);
+    localStorage.removeItem(STORAGE_USER_KEY);
+    clearAuthUserDisplay();
+    updateAuthUI();
+  }
+
+  function clearAuth() {
+    clearAuthState();
+  }
+
+  function ensureLoggedOutIfNoToken() {
+    if (!getToken()) {
+      clearAuthState();
+      return true;
+    }
+    return false;
   }
 
   function formatUserLabel(user) {
@@ -102,15 +144,6 @@
       teamPart +
       ")</span>"
     );
-  }
-
-  function renderAuthPanel() {
-    const loggedIn = !!getToken() && !!currentUser;
-    els.authLoggedOut.hidden = loggedIn;
-    els.authLoggedIn.hidden = !loggedIn;
-    if (loggedIn) {
-      els.authUserInfo.innerHTML = "Signed in as " + formatUserLabel(currentUser);
-    }
   }
 
   function showAuthLoginError(message) {
@@ -132,7 +165,7 @@
   function buildFetchHeaders(options) {
     const headers = Object.assign({}, (options && options.headers) || {});
     if (options && options.auth) {
-      const token = getToken();
+      const token = isLoggedIn() ? getToken() : "";
       if (token) {
         headers.Authorization = "Bearer " + token;
       }
@@ -768,27 +801,24 @@
   }
 
   function logout() {
-    clearAuth();
+    clearAuthState();
     showAuthLoginError("");
     showStatus("Logged out.");
   }
 
   async function restoreSession() {
-    const token = getToken();
-    if (!token) {
-      currentUser = null;
-      renderAuthPanel();
+    if (ensureLoggedOutIfNoToken()) {
       return;
     }
 
     currentUser = loadStoredUser();
-    renderAuthPanel();
+    updateAuthUI();
 
     try {
       const user = await fetchJSON(API.me, { auth: true });
       persistUser(user);
     } catch (_) {
-      clearAuth();
+      clearAuthState();
     }
   }
 
@@ -831,6 +861,7 @@
   });
 
   async function init() {
+    ensureLoggedOutIfNoToken();
     await restoreSession();
     await loadState();
   }
