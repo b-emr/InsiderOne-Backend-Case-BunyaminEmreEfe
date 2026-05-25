@@ -601,6 +601,19 @@ After a successful reset, the UI shows **Week 0 of 6**, “No matches played yet
 
 Static assets live in `web/static/` (`index.html`, `styles.css`, `app.js`). See [docs/ui-roadmap.md](docs/ui-roadmap.md) for UI design notes and acceptance criteria.
 
+## LLM feature (planned)
+
+An **Ask LLM** feature is planned using the **Gemini API**, integrated into the **existing Go backend** (no separate LLM container). Design details: [docs/llm-roadmap.md](docs/llm-roadmap.md).
+
+| Topic | Planned behavior |
+|-------|------------------|
+| **API** | `POST /api/v1/llm/ask` — JWT required; any authenticated role (`team_admin` or `super_admin`) |
+| **Architecture** | Provider-agnostic `LLMProvider` interface; Gemini as first implementation |
+| **Context** | Server-built snapshot: week, standings, matches (played + remaining), team ratings, predictions only if week ≥ 4, plus user prompt |
+| **Safety** | `GEMINI_API_KEY` backend-only; `LLM_ENABLED=false` by default; prompt length limit and request timeout |
+
+Not implemented yet — roadmap only.
+
 ## API endpoints (v1)
 
 Base URL: `http://localhost:8080`
@@ -962,6 +975,7 @@ make docker-test-smoke
 | [docs/sql.md](docs/sql.md) | Schema overview and sample queries |
 | [docs/ui-roadmap.md](docs/ui-roadmap.md) | Static UI goals, panels, and acceptance criteria |
 | [docs/auth-roadmap.md](docs/auth-roadmap.md) | Authentication & authorization design (pre-implementation) |
+| [docs/llm-roadmap.md](docs/llm-roadmap.md) | Ask LLM / Gemini feature design (pre-implementation) |
 | [docs/prompt-log.md](docs/prompt-log.md) | Cursor prompt history for this case |
 | [docs/postman_collection.json](docs/postman_collection.json) | Postman collection for all v1 endpoints |
 | [charts/league-api/](charts/league-api/) | Helm chart for Kubernetes deployment |

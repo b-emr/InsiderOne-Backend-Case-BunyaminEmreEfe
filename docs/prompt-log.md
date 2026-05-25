@@ -1817,3 +1817,23 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - After `main` CI completes, pull latest image on EC2 with the documented Helm commands.
 - Prompt 57 auto-deploy workflow is superseded by this decision.
+
+---
+
+## Prompt 59 — LLM feature roadmap (Gemini)
+
+**User prompt:**
+> Create docs/llm-roadmap.md for Ask LLM feature: Gemini, integrated Go backend, provider interface, no microservice, auth on POST /api/v1/llm/ask, league context fields, safety rules, README section, prompt-log. No code yet.
+
+**Cursor output summary:**
+- Added `docs/llm-roadmap.md`: architecture diagram, monolith rationale, auth (any authenticated user), context payload spec, safety/env table, phased implementation, testing notes.
+- README: short **LLM feature (planned)** section and docs table link.
+- No application code changes.
+
+**Files changed:**
+- `docs/llm-roadmap.md`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Implement Phase 1 backend before UI; keep `LLM_ENABLED=false` until Gemini key is configured in deployment secrets.
