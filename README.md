@@ -69,7 +69,7 @@ cp .env.example .env
 set -a && source .env && set +a
 ```
 
-The application reads configuration from the process environment (`HTTP_ADDR`, `DATABASE_URL`). It does **not** load `.env` automatically — export variables into your shell or configure your IDE. The `api` service in `docker-compose.yml` sets `DATABASE_URL` inline (not from a mounted `.env` file).
+The application reads configuration from the process environment (`HTTP_ADDR`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN_MINUTES`, `APP_ENV`). It does **not** load `.env` automatically — export variables into your shell or configure your IDE. The `api` service in `docker-compose.yml` sets defaults inline; you can override JWT settings from the host when starting compose (see [JWT deployment](#jwt-deployment)).
 
 ### Database URLs: host vs Docker network
 
@@ -130,7 +130,7 @@ The image:
 - Defines a **HEALTHCHECK** against `GET /healthz`
 - Embeds `VERSION`, `COMMIT`, and `BUILD_TIME` at build time via `-ldflags`
 
-`.env` is **not** copied into the image. Provide configuration at runtime with `-e` flags or your orchestrator (e.g. `DATABASE_URL`, `HTTP_ADDR`).
+`.env` is **not** copied into the image. Provide configuration at runtime with `-e` flags or your orchestrator (e.g. `DATABASE_URL`, `HTTP_ADDR`, `JWT_SECRET`).
 
 ### Build and run (API image only)
 
@@ -173,6 +173,9 @@ docker build \
 docker run --rm -p 8080:8080 \
   --add-host=host.docker.internal:host-gateway \
   -e DATABASE_URL='postgres://league:league@host.docker.internal:5433/league?sslmode=disable' \
+  -e APP_ENV=development \
+  -e JWT_SECRET='local-dev-only-jwt-secret-not-for-production' \
+  -e JWT_EXPIRES_IN_MINUTES=60 \
   league-api:dev
 ```
 
@@ -191,8 +194,8 @@ A Helm chart under [`charts/league-api`](charts/league-api) deploys the API to K
 | `templates/deployment.yaml` | Deployment with probes, securityContext, env from ConfigMap/Secret |
 | `templates/service.yaml` | ClusterIP service (port 80 → container 8080) |
 | `templates/ingress.yaml` | Configurable Ingress |
-| `templates/configmap.yaml` | Non-secret config (`APP_ENV`, `HTTP_ADDR`, `SIMULATION_SEED`, …) |
-| `templates/secret.yaml` | `DATABASE_URL` (placeholder — replace before real deploy) |
+| `templates/configmap.yaml` | Non-secret config (`APP_ENV`, `HTTP_ADDR`, `SIMULATION_SEED`, `JWT_EXPIRES_IN_MINUTES`, …) |
+| `templates/secret.yaml` | `DATABASE_URL`, `JWT_SECRET` (placeholders — override at install) |
 
 Probes use **`GET /healthz`**. Labels follow `app.kubernetes.io/*` conventions.
 
@@ -219,13 +222,28 @@ make docker-build IMAGE_NAME=league-api IMAGE_TAG=dev
 postgres://league:YOUR_PASSWORD@postgres.default.svc.cluster.local:5432/league?sslmode=disable
 ```
 
-3. Install or upgrade:
+3. Set **JWT** and database placeholders (do not commit real secrets). Dev defaults match [`.env.example`](.env.example):
 
 ```bash
-make helm-install-dev
-# or
-helm upgrade --install league-api ./charts/league-api -f ./charts/league-api/values-dev.yaml
+helm upgrade --install league-api ./charts/league-api \
+  -f ./charts/league-api/values-dev.yaml \
+  --set secret.databaseUrl='postgres://league:YOUR_PASSWORD@postgres:5432/league?sslmode=disable' \
+  --set secret.jwtSecret='local-dev-only-jwt-secret-not-for-production' \
+  --set config.jwtExpiresInMinutes='60'
 ```
+
+Or use `make helm-install-dev` after editing `values-dev.yaml` locally (keep private overrides out of git).
+
+Production-style install (`values-prod.yaml` sets `APP_ENV=production` — **must** override the JWT placeholder):
+
+```bash
+helm upgrade --install league-api ./charts/league-api \
+  -f ./charts/league-api/values-prod.yaml \
+  --set secret.databaseUrl='postgres://league:YOUR_PASSWORD@postgres:5432/league?sslmode=disable' \
+  --set-string secret.jwtSecret="$(openssl rand -base64 32)"
+```
+
+Use a private values file instead of `--set` when you prefer not to pass secrets on the command line.
 
 4. Verify deployment (in-cluster):
 
@@ -248,7 +266,7 @@ curl http://127.0.0.1:8080/ping
 make helm-uninstall
 ```
 
-**Note:** Real secrets must not be committed. Use `--set secret.databaseUrl=...` or a private values file for production credentials.
+**Note:** Real secrets must not be committed. Use `--set secret.databaseUrl=...`, `--set secret.jwtSecret=...`, or a private values file for production credentials. Chart defaults are **placeholders only**.
 
 For **production-like public access** on EC2, see [Track A — Public URL (Nginx reverse proxy)](#track-a--public-url-nginx-reverse-proxy) and [docs/evidence/public-url.md](docs/evidence/public-url.md).
 
@@ -448,7 +466,9 @@ helm upgrade --install league-api ./charts/league-api \
   -f ./charts/league-api/values-dev.yaml \
   --set image.repository=ghcr.io/b-emr/insider-league-api \
   --set image.tag=latest \
-  --set imagePullPolicy=Always
+  --set imagePullPolicy=Always \
+  --set secret.databaseUrl='postgres://league:YOUR_PASSWORD@postgres:5432/league?sslmode=disable' \
+  --set secret.jwtSecret='local-dev-only-jwt-secret-not-for-production'
 ```
 
 Public access uses **host Nginx → minikube ingress** (see [Track A — Public URL](#track-a--public-url-nginx-reverse-proxy)). SSH auto-deploy from GitHub Actions is **not** implemented yet.
@@ -790,6 +810,42 @@ Useful ad-hoc queries and schema notes: [docs/sql.md](docs/sql.md).
 
 Copy [`.env.example`](.env.example) to `.env` for local development.
 
+### JWT deployment
+
+| Environment | `JWT_SECRET` | `JWT_EXPIRES_IN_MINUTES` | `APP_ENV` |
+|-------------|--------------|---------------------------|-----------|
+| Local native (`make run`) | From shell / `.env` (placeholder in `.env.example`) | `60` (default) | `development` |
+| Docker Compose (`make compose-up`) | `${JWT_SECRET:-local-dev-only-jwt-secret-not-for-production}` | `${JWT_EXPIRES_IN_MINUTES:-60}` | `${APP_ENV:-development}` |
+| Helm dev (`values-dev.yaml`) | Secret `JWT_SECRET` — placeholder in chart | ConfigMap `60` | `development` |
+| Helm prod (`values-prod.yaml`) | **Override** `CHANGE_ME_USE_STRONG_JWT_SECRET` at install | ConfigMap `60` | `production` |
+
+**Local (native API):**
+
+```bash
+cp .env.example .env
+set -a && source .env && set +a
+make migrate-up
+make run
+```
+
+**Docker Compose** — optional overrides from the host (same placeholders as `.env.example`):
+
+```bash
+export JWT_SECRET='local-dev-only-jwt-secret-not-for-production'
+export JWT_EXPIRES_IN_MINUTES=60
+export APP_ENV=development
+make compose-up
+```
+
+**Helm** — render manifests to verify JWT env wiring (no cluster required):
+
+```bash
+helm template league-api ./charts/league-api -f ./charts/league-api/values-dev.yaml \
+  | grep -E 'JWT_SECRET|JWT_EXPIRES_IN_MINUTES'
+```
+
+Never commit real production `JWT_SECRET` values. Rotating the secret invalidates existing access tokens.
+
 ### Demo users (local authentication seed)
 
 Migration `000006_users.up.sql` seeds **5** users for upcoming JWT auth ([docs/auth-roadmap.md](docs/auth-roadmap.md)). The database stores **bcrypt password hashes only** — never plaintext passwords.
@@ -804,7 +860,7 @@ Migration `000006_users.up.sql` seeds **5** users for upcoming JWT auth ([docs/a
 | `liverpool.admin@league.local` | `team_admin` | Liverpool |
 | `mancity.admin@league.local` | `team_admin` | Manchester City |
 
-`team_id` is resolved from seeded team names in `000001_init.up.sql` (Arsenal, Chelsea, Liverpool, Manchester City). Login API is not implemented yet.
+`team_id` is resolved from seeded team names in `000001_init.up.sql` (Arsenal, Chelsea, Liverpool, Manchester City). Use the UI login panel or `POST /api/v1/auth/login` after migrations are applied.
 
 ## Project layout
 

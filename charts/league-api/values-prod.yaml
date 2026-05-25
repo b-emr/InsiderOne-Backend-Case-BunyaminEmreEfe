@@ -28,10 +28,13 @@ config:
   logLevel: info
   httpAddr: ":8080"
   simulationSeed: "42"
+  jwtExpiresInMinutes: "60"
   version: "1.0.0"
 
 secret:
   databaseUrl: postgres://league:REPLACE_ME@postgres:5432/league?sslmode=disable
+  # Placeholder — set a strong secret at deploy time (e.g. --set secret.jwtSecret=...).
+  jwtSecret: CHANGE_ME_USE_STRONG_JWT_SECRET
 
 resources:
   requests:

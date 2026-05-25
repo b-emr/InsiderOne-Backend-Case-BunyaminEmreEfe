@@ -48,7 +48,7 @@ config:
 secret:
   # Replace with a Kubernetes-accessible PostgreSQL URL before deploying.
   databaseUrl: postgres://league:REPLACE_ME@postgres:5432/league?sslmode=disable
-  # Local/dev placeholder only — set a strong secret in production.
+  # Placeholder only — override at install time; never commit real production secrets.
   jwtSecret: local-dev-only-jwt-secret-not-for-production
 
 containerPort: 8080

@@ -1702,3 +1702,30 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Password is not persisted in `localStorage` (token + user profile only).
 - Login errors (bad password) still show the API error text from `POST /auth/login`.
+
+---
+
+## Prompt 54 — JWT deployment configuration
+
+**User prompt:**
+> Update deployment configuration for JWT authentication: .env.example, docker-compose, Helm values/Secret, placeholder secrets only, README local and Helm examples, prompt-log. No auth business logic changes unless required for wiring.
+
+**Cursor output summary:**
+- `.env.example`: clarified JWT placeholder comments and compose override note.
+- `docker-compose.yml`: `APP_ENV`, `JWT_SECRET`, `JWT_EXPIRES_IN_MINUTES` with dev placeholders via `${VAR:-default}`.
+- Helm: `jwtExpiresInMinutes` / `jwtSecret` in `values-dev.yaml` and `values-prod.yaml` (prod placeholder `CHANGE_ME_USE_STRONG_JWT_SECRET`); `required` guards in Secret/ConfigMap templates; Secret annotation hint.
+- `Makefile` `docker-run`: passes JWT env defaults.
+- README: **JWT deployment** table and examples for local, compose, Helm dev/prod/GHCR; updated chart layout and outdated login note.
+
+**Files changed:**
+- `.env.example`
+- `docker-compose.yml`
+- `charts/league-api/values.yaml`, `values-dev.yaml`, `values-prod.yaml`
+- `charts/league-api/templates/secret.yaml`, `configmap.yaml`
+- `Makefile`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Production Helm installs must override `secret.jwtSecret`; chart default `CHANGE_ME_USE_STRONG_JWT_SECRET` is intentional placeholder only.
+- Compose does not mount `.env` automatically — export vars or rely on inline defaults in `docker-compose.yml`.

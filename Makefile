@@ -99,6 +99,9 @@ docker-run:
 		--add-host=host.docker.internal:host-gateway \
 		-e HTTP_ADDR=:8080 \
 		-e DATABASE_URL=$${DATABASE_URL:-postgres://league:league@host.docker.internal:5433/league?sslmode=disable} \
+		-e APP_ENV=$${APP_ENV:-development} \
+		-e JWT_SECRET=$${JWT_SECRET:-local-dev-only-jwt-secret-not-for-production} \
+		-e JWT_EXPIRES_IN_MINUTES=$${JWT_EXPIRES_IN_MINUTES:-60} \
 		$(IMAGE_NAME):$(IMAGE_TAG)
 
 docker-test-smoke:

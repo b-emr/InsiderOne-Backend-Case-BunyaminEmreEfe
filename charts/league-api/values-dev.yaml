@@ -25,10 +25,13 @@ config:
   logLevel: debug
   httpAddr: ":8080"
   simulationSeed: "42"
+  jwtExpiresInMinutes: "60"
   version: dev
 
 secret:
   databaseUrl: postgres://league:REPLACE_ME@postgres:5432/league?sslmode=disable
+  # Dev/minikube placeholder — same as .env.example; override with --set if needed.
+  jwtSecret: local-dev-only-jwt-secret-not-for-production
 
 resources:
   requests:
