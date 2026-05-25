@@ -1541,3 +1541,24 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Implementation to follow in separate PRs per roadmap phases.
+
+---
+
+## Prompt 48 — Users table and seeded demo users
+
+**User prompt:**
+> Add migration 000006_users: users table (email, password_hash, role, team_id), constraints, 5 seeded users with bcrypt hash for demo password user1234. Map team_admin to existing teams. Update README credentials, prompt-log. No login or frontend yet.
+
+**Cursor output summary:**
+- Added `migrations/000006_users.up.sql` / `.down.sql`: `users` table with role/team CHECK constraints; seeds super_admin + four team_admin rows linked to teams by name.
+- Single bcrypt hash (cost 10) for demo password `user1234`; no plaintext in SQL.
+- Updated `Makefile` migrate target and README demo user table + migration list.
+
+**Files changed:**
+- `migrations/000006_users.up.sql`, `migrations/000006_users.down.sql`
+- `Makefile`, `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Run `make migrate-up` on existing databases to apply `000006_users.up.sql`.
+- Re-seeding on non-empty `users` table will fail on duplicate email — use fresh DB or down migration first.

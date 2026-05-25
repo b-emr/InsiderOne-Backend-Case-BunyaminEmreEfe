@@ -690,12 +690,14 @@ SQL migrations live in `migrations/` and are applied with `make migrate-up` (or 
 | `000003_six_week_league.up.sql` | 6-week league constraints |
 | `000004_week_zero.up.sql` | `current_week` default 0, range 0–6 |
 | `000005_team_power.up.sql` | Rename strength columns to `attack_power` / `defense_power` (1–100) |
+| `000006_users.up.sql` | `users` table and 5 seeded demo accounts (bcrypt hashes) |
 
 Core tables:
 
 - **`teams`** — name, `attack_power` / `defense_power` ratings (1–100)
 - **`matches`** — week, home/away teams, goals, `scheduled` / `played` status
 - **`league_state`** — single row tracking `current_week`, `completed_weeks`, `is_complete`
+- **`users`** — `email`, `password_hash` (bcrypt), `role`, optional `team_id` for `team_admin`
 
 Useful ad-hoc queries and schema notes: [docs/sql.md](docs/sql.md).
 
@@ -707,6 +709,22 @@ Useful ad-hoc queries and schema notes: [docs/sql.md](docs/sql.md).
 | `DATABASE_URL` | `postgres://league:league@localhost:5433/league?sslmode=disable` | PostgreSQL DSN (port **5433** matches `docker-compose.yml`) |
 
 Copy [`.env.example`](.env.example) to `.env` for local development.
+
+### Demo users (local authentication seed)
+
+Migration `000006_users.up.sql` seeds **5** users for upcoming JWT auth ([docs/auth-roadmap.md](docs/auth-roadmap.md)). The database stores **bcrypt password hashes only** — never plaintext passwords.
+
+**Shared demo password (local testing only):** `user1234`
+
+| Email | Role | Team |
+|-------|------|------|
+| `superadmin@league.local` | `super_admin` | — |
+| `arsenal.admin@league.local` | `team_admin` | Arsenal |
+| `chelsea.admin@league.local` | `team_admin` | Chelsea |
+| `liverpool.admin@league.local` | `team_admin` | Liverpool |
+| `mancity.admin@league.local` | `team_admin` | Manchester City |
+
+`team_id` is resolved from seeded team names in `000001_init.up.sql` (Arsenal, Chelsea, Liverpool, Manchester City). Login API is not implemented yet.
 
 ## Project layout
 
