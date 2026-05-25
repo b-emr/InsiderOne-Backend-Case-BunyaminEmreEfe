@@ -33,8 +33,13 @@ services:
     environment:
       # Overrides host-local DATABASE_URL from .env (localhost:5433) for in-network postgres.
       DATABASE_URL: postgres://league:league@postgres:5432/league?sslmode=disable
-      # LLM_* defaults come from .env (see .env.example); keep LLM_ENABLED=false unless configured.
+      # LLM_* — loaded from .env via substitution; defaults match .env.example (key never logged by the API).
       LLM_ENABLED: ${LLM_ENABLED:-false}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      LLM_MODEL: ${LLM_MODEL:-gemini-2.5-flash}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-20}
+      LLM_MAX_PROMPT_CHARS: ${LLM_MAX_PROMPT_CHARS:-1000}
     depends_on:
       postgres:
         condition: service_healthy

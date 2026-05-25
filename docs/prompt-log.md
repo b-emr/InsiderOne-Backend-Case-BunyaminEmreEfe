@@ -2067,3 +2067,28 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Restart API after deploy so new system instructions apply to Gemini calls.
+
+---
+
+## Prompt 70 — Wire LLM config into Docker Compose and Helm
+
+**User prompt:**
+> Wire LLM into .env.example, docker-compose, Helm ConfigMap/Secret values; README for local/EC2/minikube enable, Google AI Studio key, not Cursor Pro; prompt-log; no real keys, no logging API key.
+
+**Cursor output summary:**
+- `.env.example`: full `LLM_*` block including empty `LLM_API_KEY=`; Google AI Studio link; Cursor Pro not runtime LLM.
+- `docker-compose.yml`: passes all `LLM_*` env vars to `api` with defaults from `.env.example`.
+- Helm: documented non-secret LLM in `values.yaml` / `values-dev.yaml` ConfigMap fields; `secret.llmApiKey` in Secret (templates already wired).
+- README: **Enabling LLM** — local `.env`, Docker Compose restart, Helm `--set config.llmEnabled` + `secret.llmApiKey`; env table row for Ask LLM.
+
+**Files changed:**
+- `.env.example`
+- `docker-compose.yml`
+- `charts/league-api/values.yaml`
+- `charts/league-api/values-dev.yaml`
+- `charts/league-api/templates/secret.yaml`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- After `LLM_ENABLED=true`, verify startup log shows `llm=enabled provider=gemini ...` without the API key value.

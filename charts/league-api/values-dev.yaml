@@ -26,12 +26,19 @@ config:
   httpAddr: ":8080"
   simulationSeed: "42"
   jwtExpiresInMinutes: "60"
+  # Ask LLM defaults (inherits from values.yaml); set llmEnabled=true + secret.llmApiKey at install to enable
+  llmEnabled: "false"
+  llmProvider: gemini
+  llmModel: gemini-2.5-flash
+  llmTimeoutSeconds: "20"
+  llmMaxPromptChars: "1000"
   version: dev
 
 secret:
   databaseUrl: postgres://league:REPLACE_ME@postgres:5432/league?sslmode=disable
   # Dev/minikube placeholder — same as .env.example; override with --set if needed.
   jwtSecret: local-dev-only-jwt-secret-not-for-production
+  llmApiKey: ""
 
 resources:
   requests:

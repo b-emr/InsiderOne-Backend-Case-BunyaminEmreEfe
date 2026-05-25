@@ -43,6 +43,7 @@ config:
   httpAddr: ":8080"
   simulationSeed: "42"
   jwtExpiresInMinutes: "60"
+  # Ask LLM (non-secret) — rendered into ConfigMap; see secret.llmApiKey for Gemini key
   llmEnabled: "false"
   llmProvider: gemini
   llmModel: gemini-2.5-flash
@@ -55,7 +56,7 @@ secret:
   databaseUrl: postgres://league:REPLACE_ME@postgres:5432/league?sslmode=disable
   # Placeholder only — override at install time; never commit real production secrets.
   jwtSecret: local-dev-only-jwt-secret-not-for-production
-  # Optional — set when config.llmEnabled=true (never commit real keys)
+  # Gemini API key (Google AI Studio) — Secret only; leave empty when llmEnabled=false
   llmApiKey: ""
 
 containerPort: 8080

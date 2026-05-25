@@ -76,8 +76,8 @@ The Go API reads the **process environment only** — it does **not** open or pa
 | Context | Who reads `.env` | Notes |
 |---------|------------------|--------|
 | **Native `make run`** | You (`source .env` or IDE) | Copy [`.env.example`](.env.example) → `.env` (gitignored) |
-| **Docker Compose `api`** | Compose `env_file: .env` | Not mounted into the image; not copied into the Dockerfile |
-| **Compose variable substitution** | Compose (project root `.env`) | Used for `${VAR}` in `docker-compose.yml` only if referenced |
+| **Docker Compose `api`** | Compose `env_file: .env` + `environment` | Passes `LLM_*` (and overrides `DATABASE_URL` to `postgres:5432`) |
+| **Compose variable substitution** | Compose (project root `.env`) | `${LLM_*}` and other vars in `docker-compose.yml` |
 | **Host `make migrate-up`** | Your shell | Use host `DATABASE_URL` (`localhost:5433`) |
 
 The `api` service sets `env_file: .env` (`required: false` so `docker compose up` still works before you copy `.env.example`). **DATABASE_URL** in the service `environment` block **overrides** any host-local value from `.env` so the container always uses `postgres:5432`.
@@ -507,7 +507,7 @@ kubectl rollout restart deployment/league-api
 kubectl rollout status deployment/league-api
 ```
 
-Replace `<JWT_SECRET>` with your real signing secret (never commit it). Optional smoke test on the EC2 host (via Nginx): `curl -fsS http://localhost/ping`.
+Replace `<JWT_SECRET>` with your real signing secret (never commit it). To enable Ask LLM on the cluster, add `--set config.llmEnabled=true --set secret.llmApiKey='<gemini-key>'` (key from [Google AI Studio](https://aistudio.google.com/apikey); not Cursor Pro). Optional smoke test on the EC2 host (via Nginx): `curl -fsS http://localhost/ping`.
 
 Public access uses **host Nginx → minikube ingress** (see [Track A — Public URL](#track-a--public-url-nginx-reverse-proxy)). From your laptop: `curl http://<EC2_PUBLIC_IP>/ping`.
 
@@ -636,6 +636,57 @@ Static assets live in `web/static/` (`index.html`, `styles.css`, `app.js`). See 
 | **Prompt** | `PromptBuilder` → `BuiltPrompt`: `systemInstruction` + user block (`LeagueContextJSON` + question) — **not** returned in the API response |
 | **HTTP errors** | **401** unauthenticated · **400** invalid/empty/too-long message · **503** `LLM_ENABLED=false` · **502** provider failure · **504** provider timeout |
 | **Safety** | `LLM_API_KEY` backend-only, never logged; `LLM_ENABLED=false` by default |
+
+### Enabling LLM (configuration)
+
+The runtime LLM is **Google Gemini** via `LLM_API_KEY`. Create a key in [Google AI Studio](https://aistudio.google.com/apikey). **Cursor Pro** (or any IDE assistant subscription) is **not** used as the application’s LLM API — only the Gemini key you configure in env/Helm.
+
+#### Local (native `make run` or Docker Compose)
+
+1. Copy [`.env.example`](.env.example) to `.env` (gitignored).
+2. Set:
+
+```bash
+LLM_ENABLED=true
+LLM_API_KEY=<your-gemini-api-key-from-google-ai-studio>
+```
+
+Other defaults (`LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-2.5-flash`, `LLM_TIMEOUT_SECONDS=20`, `LLM_MAX_PROMPT_CHARS=1000`) are already in `.env.example`.
+
+3. **Native run** — export env then start the API:
+
+```bash
+set -a && source .env && set +a
+make run
+```
+
+4. **Docker Compose** — the `api` service loads `.env` via `env_file` and passes all `LLM_*` variables (see `docker-compose.yml`). Restart after changing `.env`:
+
+```bash
+docker compose up -d --build api
+docker compose logs api | head -5   # expect llm=enabled provider=gemini ... (never the API key)
+```
+
+If `LLM_ENABLED=true` and `LLM_API_KEY` is empty, the API **exits at startup** with a clear error.
+
+#### EC2 / minikube (Helm)
+
+Non-secret LLM settings live in the chart **ConfigMap** (`config.llmEnabled`, `config.llmProvider`, `config.llmModel`, `config.llmTimeoutSeconds`, `config.llmMaxPromptChars`). The Gemini key is **`secret.llmApiKey`** only (Kubernetes Secret — never commit a real key to git).
+
+Example dev install with Ask LLM enabled:
+
+```bash
+helm upgrade --install league-api ./charts/league-api \
+  -f ./charts/league-api/values-dev.yaml \
+  --set image.repository=ghcr.io/b-emr/insider-league-api \
+  --set image.tag=latest \
+  --set secret.databaseUrl='postgres://league:league@league-postgres:5432/league?sslmode=disable' \
+  --set secret.jwtSecret='local-dev-only-jwt-secret-not-for-production' \
+  --set config.llmEnabled=true \
+  --set secret.llmApiKey='<your-gemini-api-key>'
+```
+
+Prefer a **private values file** (gitignored) instead of `--set secret.llmApiKey=...` on the command line. Leave `config.llmEnabled=false` (default) to keep Ask LLM returning **503** without calling Gemini.
 
 ### Ask LLM (`POST /api/v1/llm/ask`)
 
@@ -965,9 +1016,10 @@ curl -sf http://localhost:8080/healthz
 | Environment | `JWT_SECRET` | `JWT_EXPIRES_IN_MINUTES` | `APP_ENV` |
 |-------------|--------------|---------------------------|-----------|
 | Local native (`make run`) | From shell / `.env` (placeholder in `.env.example`) | `60` (default) | `development` |
-| Docker Compose (`make compose-up`) | From `.env` via `env_file` (placeholder in `.env.example`) | From `.env` or default `60` | From `.env` or default `local` |
+| Docker Compose (`make compose-up`) | From `.env` via `env_file` + `LLM_*` in `environment` | From `.env` or default `60` | From `.env` or default `local` |
 | Helm dev (`values-dev.yaml`) | Secret `JWT_SECRET` — placeholder in chart | ConfigMap `60` | `development` |
 | Helm prod (`values-prod.yaml`) | **Override** `CHANGE_ME_USE_STRONG_JWT_SECRET` at install | ConfigMap `60` | `production` |
+| Ask LLM (any) | `LLM_API_KEY` in `.env` or `secret.llmApiKey` — **never commit** | ConfigMap `LLM_*` when using Helm | `LLM_ENABLED=false` by default |
 
 **Local (native API):**
 
