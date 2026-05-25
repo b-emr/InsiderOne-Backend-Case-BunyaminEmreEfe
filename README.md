@@ -947,7 +947,7 @@ Typical API flow: `POST /league/reset` → `play-next-week` (repeat up to 6 time
 - After reset, `GET /api/v1/league/state` returns `current_week: 0`, empty `current_week_matches`, and zeroed standings
 - Predictions remain unavailable until week 4 has been played (`current_week >= 4`)
 
-Import [`docs/postman_collection.json`](docs/postman_collection.json) for a full Postman collection (`{{base_url}}` defaults to `http://localhost:8080`).
+Import [`docs/postman_collection.json`](docs/postman_collection.json) for all API endpoints (operations, auth, league, matches, teams, predictions, LLM). Run **Login (super admin)** first to set `{{access_token}}` (`{{base_url}}` defaults to `http://localhost:8080`).
 
 ## Architecture
 
@@ -1135,7 +1135,7 @@ make docker-test-smoke
 | [docs/auth-roadmap.md](docs/auth-roadmap.md) | Authentication & authorization design (pre-implementation) |
 | [docs/llm-roadmap.md](docs/llm-roadmap.md) | Ask LLM / Gemini feature design and implementation status |
 | [docs/prompt-log.md](docs/prompt-log.md) | Cursor prompt history for this case |
-| [docs/postman_collection.json](docs/postman_collection.json) | Postman collection for all v1 endpoints |
+| [docs/postman_collection.json](docs/postman_collection.json) | Postman collection (ops + v1, auth, LLM) |
 | [charts/league-api/](charts/league-api/) | Helm chart for Kubernetes deployment |
 | [scripts/ec2-bootstrap.sh](scripts/ec2-bootstrap.sh) | Track A EC2 minikube bootstrap script |
 | [docs/evidence/ec2-bootstrap.md](docs/evidence/ec2-bootstrap.md) | EC2 minikube bootstrap evidence |

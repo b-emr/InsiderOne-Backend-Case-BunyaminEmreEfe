@@ -2,13 +2,33 @@
   "info": {
     "_postman_id": "insider-one-league-api",
     "name": "Insider One League API",
-    "description": "Football league simulation API (v1) with operational endpoints for DevOps readiness. 4 teams, 6 weeks, 12 matches. Import into Postman and set {{base_url}} if needed (default http://localhost:8080).",
+    "description": "Football league simulation API: operational probes, v1 league/match/team/prediction endpoints, JWT auth, and Ask LLM.\n\n**Setup:** Import into Postman. Default `{{base_url}}` is `http://localhost:8080`.\n\n**Auth:** Run **Auth → Login (super admin)** first; the test script saves `access_token` for protected requests. Demo password: `user1234` (see README).\n\n**Roles:** `super_admin` — league reset/play; `team_admin` — own team strength only; any logged-in user — Ask LLM.\n\n**LLM:** Requires `LLM_ENABLED=true` and `LLM_API_KEY` in server env.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "base_url",
       "value": "http://localhost:8080"
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "superadmin_email",
+      "value": "superadmin@league.local"
+    },
+    {
+      "key": "superadmin_password",
+      "value": "user1234"
+    },
+    {
+      "key": "team_admin_email",
+      "value": "arsenal.admin@league.local"
+    },
+    {
+      "key": "team_admin_password",
+      "value": "user1234"
     },
     {
       "key": "week",
@@ -23,13 +43,30 @@
       "value": "1"
     }
   ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
   "item": [
     {
       "name": "Operations",
+      "description": "Non-versioned operational endpoints (no JWT).",
+      "auth": {
+        "type": "noauth"
+      },
       "item": [
         {
           "name": "Ping",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -44,6 +81,9 @@
         {
           "name": "Healthz",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -51,13 +91,16 @@
               "host": ["{{base_url}}"],
               "path": ["healthz"]
             },
-            "description": "JSON readiness probe for Kubernetes. Returns 200 with {\"status\":\"ok\"} and {\"database\":\"ok\"} when the database is reachable. Returns 503 if the database ping fails."
+            "description": "JSON readiness probe for Kubernetes. Returns 200 with `status` and `database` when DB is reachable; 503 if DB ping fails."
           },
           "response": []
         },
         {
           "name": "Version",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -65,13 +108,16 @@
               "host": ["{{base_url}}"],
               "path": ["version"]
             },
-            "description": "Release metadata JSON: version, commit, build_time. Defaults to dev / unknown / unknown when not set via env or build flags."
+            "description": "Release metadata JSON: version, commit, build_time."
           },
           "response": []
         },
         {
           "name": "Metrics",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -79,13 +125,16 @@
               "host": ["{{base_url}}"],
               "path": ["metrics"]
             },
-            "description": "Prometheus scrape endpoint. Returns text format with default process metrics and HTTP request counters/latency (http_requests_total, http_request_duration_seconds)."
+            "description": "Prometheus scrape endpoint (text format)."
           },
           "response": []
         },
         {
           "name": "Health (legacy)",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -93,7 +142,111 @@
               "host": ["{{base_url}}"],
               "path": ["health"]
             },
-            "description": "Legacy plain-text liveness check. Returns HTTP 200 with body `ok`. Kept for backward compatibility."
+            "description": "Legacy plain-text liveness check. Returns HTTP 200 with body `ok`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "description": "JWT authentication. Login requests save `access_token` via test scripts.",
+      "item": [
+        {
+          "name": "Login (super admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    if (json.access_token) {",
+                  "        pm.collectionVariables.set('access_token', json.access_token);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{superadmin_email}}\",\n  \"password\": \"{{superadmin_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Authenticate as `super_admin`. On success, sets collection variable `access_token` for Bearer auth on protected endpoints.\n\nResponse: `access_token`, `token_type`, `user` (id, email, role, team_id)."
+          },
+          "response": []
+        },
+        {
+          "name": "Login (team admin — Arsenal)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    if (json.access_token) {",
+                  "        pm.collectionVariables.set('access_token', json.access_token);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{team_admin_email}}\",\n  \"password\": \"{{team_admin_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Authenticate as `team_admin` for Arsenal. Updates `access_token`. Use to test team-scoped `PUT /teams/{id}` (403 on other teams)."
+          },
+          "response": []
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "me"]
+            },
+            "description": "Current user from JWT (`Authorization: Bearer {{access_token}}`). Returns 401 without or with invalid token.\n\nResponse: `id`, `email`, `role`, `team_id`."
           },
           "response": []
         }
@@ -101,7 +254,42 @@
     },
     {
       "name": "League",
+      "description": "League state and simulation. Read endpoints are public; write endpoints require `super_admin` JWT.",
       "item": [
+        {
+          "name": "Get League State",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/league/state",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "league", "state"]
+            },
+            "description": "UI aggregate: `current_week` (0–6), standings with `team_id`, current week matches, predictions (when week ≥ 4), champion."
+          },
+          "response": []
+        },
+        {
+          "name": "Get League Table",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/league/table",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "league", "table"]
+            },
+            "description": "Current league standings (includes `team_id` per row)."
+          },
+          "response": []
+        },
         {
           "name": "Reset League",
           "request": {
@@ -112,35 +300,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "league", "reset"]
             },
-            "description": "Clear all match results, reset to week 0, preserve or regenerate valid 6-week fixtures (12 matches)."
-          },
-          "response": []
-        },
-        {
-          "name": "Get League State",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/v1/league/state",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "league", "state"]
-            },
-            "description": "Frontend aggregate: current_week (0–6), standings with team_id, current week matches, predictions, champion."
-          },
-          "response": []
-        },
-        {
-          "name": "Get League Table",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/v1/league/table",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "league", "table"]
-            },
-            "description": "Current league standings."
+            "description": "**Auth:** `super_admin` only.\n\nClear all match results, reset to week 0, preserve or regenerate 6-week fixtures (12 matches)."
           },
           "response": []
         },
@@ -154,7 +314,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "league", "play-next-week"]
             },
-            "description": "Simulate exactly one week (2 matches). Returns played matches for that week."
+            "description": "**Auth:** `super_admin` only.\n\nSimulate exactly one week (2 matches). Returns played matches for that week."
           },
           "response": []
         },
@@ -168,7 +328,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "league", "play-all"]
             },
-            "description": "Simulate all remaining weeks in order (stops at week 6; 12 matches total)."
+            "description": "**Auth:** `super_admin` only.\n\nSimulate all remaining weeks in order (stops at week 6)."
           },
           "response": []
         }
@@ -176,10 +336,17 @@
     },
     {
       "name": "Matches",
+      "description": "Fixtures and results. All endpoints are public (no JWT).",
+      "auth": {
+        "type": "noauth"
+      },
       "item": [
         {
           "name": "List Matches",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -194,6 +361,9 @@
         {
           "name": "List Weeks",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -208,6 +378,9 @@
         {
           "name": "List Matches by Week",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -215,13 +388,16 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "weeks", "{{week}}", "matches"]
             },
-            "description": "Matches for a single week. Set {{week}} (1–6)."
+            "description": "Matches for a single week. Set `{{week}}` (1–6)."
           },
           "response": []
         },
         {
           "name": "Edit Match Result",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "PUT",
             "header": [
               {
@@ -238,7 +414,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "matches", "{{match_id}}"]
             },
-            "description": "Manually set final score. Set {{match_id}} from List Matches."
+            "description": "Manually set final score and recalculate standings. Set `{{match_id}}` from List Matches. Public (no JWT)."
           },
           "response": []
         }
@@ -246,10 +422,14 @@
     },
     {
       "name": "Teams",
+      "description": "Team detail and strength updates.",
       "item": [
         {
           "name": "Get Team Detail",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -257,7 +437,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "teams", "{{team_id}}"]
             },
-            "description": "Team profile (id, name, attack_power, defense_power), current standing, and all team fixtures."
+            "description": "Public. Team profile (id, name, attack_power, defense_power), standing, and fixtures."
           },
           "response": []
         },
@@ -280,7 +460,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "teams", "{{team_id}}"]
             },
-            "description": "Update attack_power and defense_power only (1–100). Rejects unknown fields. Returns updated team detail."
+            "description": "**Auth:** Bearer required.\n\n- `super_admin` — any team\n- `team_admin` — only own `team_id` (else **403**)\n\nBody: `attack_power`, `defense_power` only (1–100). Returns updated team detail."
           },
           "response": []
         }
@@ -288,10 +468,17 @@
     },
     {
       "name": "Predictions",
+      "description": "Monte Carlo championship probabilities (week 4+).",
+      "auth": {
+        "type": "noauth"
+      },
       "item": [
         {
           "name": "Get Predictions",
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -299,7 +486,36 @@
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "predictions"]
             },
-            "description": "Championship probability percentages. Available when current_week >= 4 (immediately after week 4 is played)."
+            "description": "Championship probability percentages. Available when `current_week` >= 4 (after week 4 is played). Returns error before that."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "LLM",
+      "description": "Ask LLM (Gemini). Requires login and server `LLM_ENABLED=true`.",
+      "item": [
+        {
+          "name": "Ask LLM",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Who is leading the league and why?\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/llm/ask",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "llm", "ask"]
+            },
+            "description": "**Auth:** any logged-in user (`super_admin` or `team_admin`).\n\n**Server:** `LLM_ENABLED=true` and `LLM_API_KEY` set; otherwise **503**.\n\nBody: `message` (required, max `LLM_MAX_PROMPT_CHARS`, default 1000).\n\nSuccess: `answer`, `provider`, `model`, `current_week`, `used_predictions`.\n\nErrors: **401** no/invalid JWT · **400** empty/too-long message · **502** provider · **504** timeout."
           },
           "response": []
         }

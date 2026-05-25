@@ -2119,3 +2119,18 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Run `go test ./...` before release; optional Postman entry for `POST /api/v1/llm/ask` still open.
+
+---
+
+## Prompt 72 — Postman collection: all endpoints
+
+**User prompt:**
+> Update docs/postman_collection. Include all endpoints.
+
+**Cursor output summary:**
+- Rewrote `docs/postman_collection.json` with full coverage: 5 ops, Auth (login super/team admin + me with token script), League (5), Matches (4), Teams (2), Predictions (1), LLM Ask (1).
+- Collection Bearer `{{access_token}}`; public folders/requests use `noauth`; login test scripts set `access_token`.
+
+**Files changed:**
+- `docs/postman_collection.json`
+- `docs/prompt-log.md`
