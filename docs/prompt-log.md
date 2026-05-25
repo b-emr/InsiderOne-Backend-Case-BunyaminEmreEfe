@@ -1633,3 +1633,44 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Run `make migrate-up` if `users` table is missing before testing login against the DB.
+
+---
+
+## Prompt 52 — JWT middleware and authorization rules
+
+**User prompt:**
+> Add JWT authentication middleware and authorization rules.
+>
+> Requirements:
+> - Add middleware that reads Authorization: Bearer &lt;token&gt;, validates JWT using JWT_SECRET, adds claims to request context.
+> - Missing or invalid token → 401.
+> - Authorization: PUT /teams/{id} (super_admin any team, team_admin own team only), POST play-next-week/play-all/reset (super_admin only).
+> - Read endpoints public; handlers thin; enforce team update in service layer too.
+> - Tests: 401 unauthenticated team update, team_admin own/other team, team_admin cannot play next week, super_admin can, 401 unauthenticated reset.
+> - Update README.md and docs/prompt-log.md.
+
+**Cursor output summary:**
+- Added `internal/authcontext` for authenticated `domain.User` on request context.
+- Added `internal/http/bearer` (shared Bearer header parsing) and `internal/http/middleware` (`Authenticate`, `RequireSuperAdmin`).
+- Wired protected routes in `internal/http/v1/routes.go`; league mutations require `super_admin`; `PUT /teams/{id}` requires JWT.
+- Added `internal/service/authz.go` with `AuthorizeTeamUpdate` / `AuthorizeSuperAdmin`; `TeamServiceImpl.UpdateStrength` checks actor from context.
+- Handler maps `ErrUnauthenticated` → 401, `ErrForbidden` → 403.
+- Integration tests in `internal/http/v1/authz_test.go`; service tests in `internal/service/authz_test.go`.
+- README: auth column on endpoint table, authorization section, curl examples with `Authorization: Bearer`.
+
+**Files changed:**
+- `internal/authcontext/context.go`
+- `internal/http/bearer/bearer.go`, `errors.go`
+- `internal/http/middleware/auth.go`
+- `internal/service/authz.go`, `authz_test.go`
+- `internal/service/team_service.go`, `team_service_test.go`
+- `internal/http/handler/auth.go`, `team.go`, `team_test.go`
+- `internal/http/v1/routes.go`, `authz_test.go`
+- `internal/http/router.go`
+- `cmd/api/main.go`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Static UI login panel and sending Bearer on protected calls are still follow-up work ([docs/auth-roadmap.md](auth-roadmap.md)).
+- `PUT /api/v1/matches/{id}` remains public by design (case requirement did not list it as protected).

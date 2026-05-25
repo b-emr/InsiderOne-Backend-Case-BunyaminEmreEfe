@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/authcontext"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/domain"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/repository"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/service"
@@ -106,6 +107,7 @@ func TestTeamHandler_Update_Success(t *testing.T) {
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add("id", "1")
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
+	req = req.WithContext(authcontext.WithUser(req.Context(), domain.User{Role: domain.RoleSuperAdmin}))
 	rec := httptest.NewRecorder()
 
 	h.Update(rec, req)
@@ -126,6 +128,7 @@ func TestTeamHandler_Update_UnsupportedFields(t *testing.T) {
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add("id", "1")
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
+	req = req.WithContext(authcontext.WithUser(req.Context(), domain.User{Role: domain.RoleSuperAdmin}))
 	rec := httptest.NewRecorder()
 
 	h.Update(rec, req)
@@ -143,6 +146,7 @@ func TestTeamHandler_Update_InvalidAttackPower(t *testing.T) {
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add("id", "1")
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
+	req = req.WithContext(authcontext.WithUser(req.Context(), domain.User{Role: domain.RoleSuperAdmin}))
 	rec := httptest.NewRecorder()
 
 	h.Update(rec, req)

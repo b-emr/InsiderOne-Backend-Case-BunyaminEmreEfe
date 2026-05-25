@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/authcontext"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/domain"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/repository"
 )
@@ -120,7 +121,8 @@ func TestTeamService_UpdateStrength_Success(t *testing.T) {
 		&stubMatchList{},
 	)
 
-	details, err := svc.UpdateStrength(context.Background(), 1, 88, 72)
+	ctx := authcontext.WithUser(context.Background(), domain.User{Role: domain.RoleSuperAdmin})
+	details, err := svc.UpdateStrength(ctx, 1, 88, 72)
 	if err != nil {
 		t.Fatalf("UpdateStrength: %v", err)
 	}
@@ -132,7 +134,8 @@ func TestTeamService_UpdateStrength_Success(t *testing.T) {
 func TestTeamService_UpdateStrength_InvalidAttackPower(t *testing.T) {
 	svc := NewTeamService(&fakeTeamRepo{teams: testTeams()}, &stubLeagueTable{}, &stubMatchList{})
 
-	_, err := svc.UpdateStrength(context.Background(), 1, 0, 50)
+	ctx := authcontext.WithUser(context.Background(), domain.User{Role: domain.RoleSuperAdmin})
+	_, err := svc.UpdateStrength(ctx, 1, 0, 50)
 	if !errors.Is(err, ErrInvalidAttackPower) {
 		t.Fatalf("expected ErrInvalidAttackPower, got %v", err)
 	}
@@ -141,7 +144,8 @@ func TestTeamService_UpdateStrength_InvalidAttackPower(t *testing.T) {
 func TestTeamService_UpdateStrength_InvalidDefensePower(t *testing.T) {
 	svc := NewTeamService(&fakeTeamRepo{teams: testTeams()}, &stubLeagueTable{}, &stubMatchList{})
 
-	_, err := svc.UpdateStrength(context.Background(), 1, 50, 101)
+	ctx := authcontext.WithUser(context.Background(), domain.User{Role: domain.RoleSuperAdmin})
+	_, err := svc.UpdateStrength(ctx, 1, 50, 101)
 	if !errors.Is(err, ErrInvalidDefensePower) {
 		t.Fatalf("expected ErrInvalidDefensePower, got %v", err)
 	}

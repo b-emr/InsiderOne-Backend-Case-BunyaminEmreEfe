@@ -106,6 +106,10 @@ func writeTeamError(w http.ResponseWriter, err error) {
 		errors.Is(err, service.ErrUnsupportedTeamFields),
 		errors.Is(err, service.ErrMissingTeamStrengthFields):
 		response.Error(w, http.StatusBadRequest, err.Error())
+	case errors.Is(err, service.ErrUnauthenticated):
+		response.Error(w, http.StatusUnauthorized, err.Error())
+	case errors.Is(err, service.ErrForbidden):
+		response.Error(w, http.StatusForbidden, err.Error())
 	case errors.Is(err, repository.ErrNotFound):
 		response.Error(w, http.StatusNotFound, "team not found")
 	default:

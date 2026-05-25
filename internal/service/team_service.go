@@ -73,6 +73,14 @@ func (s *TeamServiceImpl) UpdateStrength(
 	teamID int64,
 	attackPower, defensePower float64,
 ) (TeamDetails, error) {
+	actor, err := ActorFromContext(ctx)
+	if err != nil {
+		return TeamDetails{}, err
+	}
+	if err := AuthorizeTeamUpdate(actor, teamID); err != nil {
+		return TeamDetails{}, err
+	}
+
 	if teamID <= 0 {
 		return TeamDetails{}, ErrInvalidTeamID
 	}

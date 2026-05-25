@@ -514,27 +514,55 @@ Static assets live in `web/static/` (`index.html`, `styles.css`, `app.js`). See 
 
 Base URL: `http://localhost:8080`
 
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/health` | Legacy liveness check (plain text `ok`) |
-| POST | `/api/v1/auth/login` | Login with email/password; returns JWT |
-| GET | `/api/v1/auth/me` | Current user (requires `Authorization: Bearer`) |
-| GET | `/ping` | Liveness probe (`pong`) |
-| GET | `/healthz` | Readiness probe (JSON; includes database status when configured) |
-| GET | `/version` | Release metadata |
-| GET | `/metrics` | Prometheus metrics |
-| POST | `/api/v1/league/reset` | Clear results, reset to week 0, preserve or regenerate 6-week fixtures |
-| GET | `/api/v1/league/state` | Frontend aggregate: standings, week matches, predictions, champion |
-| GET | `/api/v1/league/table` | League standings |
-| POST | `/api/v1/league/play-next-week` | Simulate the next unplayed week |
-| POST | `/api/v1/league/play-all` | Simulate all remaining weeks |
-| GET | `/api/v1/matches` | List all matches |
-| GET | `/api/v1/weeks` | List week numbers with fixtures |
-| GET | `/api/v1/weeks/{week}/matches` | Matches for a week |
-| PUT | `/api/v1/matches/{id}` | Edit a match result (recalculates standings) |
-| GET | `/api/v1/predictions` | Championship probabilities (after week 4 complete) |
-| GET | `/api/v1/teams/{id}` | Team profile, current standing, and all fixtures for that team |
-| PUT | `/api/v1/teams/{id}` | Update `attack_power` and `defense_power` only (returns team detail) |
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/health` | — | Legacy liveness check (plain text `ok`) |
+| POST | `/api/v1/auth/login` | — | Login with email/password; returns JWT |
+| GET | `/api/v1/auth/me` | Bearer | Current user from JWT |
+| GET | `/ping` | — | Liveness probe (`pong`) |
+| GET | `/healthz` | — | Readiness probe (JSON; includes database status when configured) |
+| GET | `/version` | — | Release metadata |
+| GET | `/metrics` | — | Prometheus metrics |
+| POST | `/api/v1/league/reset` | super_admin | Clear results, reset to week 0 |
+| GET | `/api/v1/league/state` | — | Frontend aggregate: standings, week matches, predictions, champion |
+| GET | `/api/v1/league/table` | — | League standings |
+| POST | `/api/v1/league/play-next-week` | super_admin | Simulate the next unplayed week |
+| POST | `/api/v1/league/play-all` | super_admin | Simulate all remaining weeks |
+| GET | `/api/v1/matches` | — | List all matches |
+| GET | `/api/v1/weeks` | — | List week numbers with fixtures |
+| GET | `/api/v1/weeks/{week}/matches` | — | Matches for a week |
+| PUT | `/api/v1/matches/{id}` | — | Edit a match result (recalculates standings) |
+| GET | `/api/v1/predictions` | — | Championship probabilities (after week 4 complete) |
+| GET | `/api/v1/teams/{id}` | — | Team profile, current standing, and all fixtures for that team |
+| PUT | `/api/v1/teams/{id}` | Bearer | Update `attack_power` and `defense_power` (see authorization below) |
+
+### Authentication and authorization
+
+Send a JWT on protected routes:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+Obtain a token with `POST /api/v1/auth/login`. Tokens are signed with `JWT_SECRET` (HMAC HS256) and include `sub`, `email`, `role`, and `team_id` (for `team_admin`).
+
+| HTTP status | When |
+|-------------|------|
+| **401 Unauthorized** | Missing/invalid `Authorization` header, invalid or expired JWT |
+| **403 Forbidden** | Valid JWT but the user’s role does not allow the action |
+
+**Public (no JWT):** all `GET` league/match/prediction/team read endpoints, `PUT /api/v1/matches/{id}`, and `POST /api/v1/auth/login`.
+
+**Protected rules (enforced in middleware and, for team updates, in the service layer):**
+
+| Endpoint | Who may call |
+|----------|----------------|
+| `POST /api/v1/league/reset` | `super_admin` only |
+| `POST /api/v1/league/play-next-week` | `super_admin` only |
+| `POST /api/v1/league/play-all` | `super_admin` only |
+| `PUT /api/v1/teams/{id}` | `super_admin` — any team; `team_admin` — only their own `team_id`; others → **403** |
+
+The static UI may show action buttons to everyone; the API still returns **401** or **403** when the caller is not allowed. Clients should surface those errors to the user.
 
 ### Team detail and edit
 
@@ -579,6 +607,7 @@ Automated checks (run with `make test`):
 | Reset | Week 0, empty matches, predictions hidden |
 | Play All | Stops at 12 matches / week 6 |
 | Team API | GET/PUT strength validation |
+| Auth / authorization | `internal/http/v1/authz_test.go`, `internal/service/authz_test.go` — 401/403 on protected routes |
 | Simulator | Deterministic seed, attack/defense influence |
 
 Manual UI checklist (http://localhost:8080):
@@ -618,8 +647,8 @@ curl -X POST "$BASE_URL/api/v1/auth/login" \
 export TOKEN="<access_token from login>"
 curl "$BASE_URL/api/v1/auth/me" -H "Authorization: Bearer $TOKEN"
 
-# Reset league (clears scores, week 0, standings at zero)
-curl -X POST "$BASE_URL/api/v1/league/reset"
+# Reset league (super_admin only)
+curl -X POST "$BASE_URL/api/v1/league/reset" -H "Authorization: Bearer $TOKEN"
 
 # League state (UI aggregate)
 curl "$BASE_URL/api/v1/league/state"
@@ -627,11 +656,11 @@ curl "$BASE_URL/api/v1/league/state"
 # League table
 curl "$BASE_URL/api/v1/league/table"
 
-# Play next week
-curl -X POST "$BASE_URL/api/v1/league/play-next-week"
+# Play next week (super_admin only)
+curl -X POST "$BASE_URL/api/v1/league/play-next-week" -H "Authorization: Bearer $TOKEN"
 
-# Play all remaining weeks
-curl -X POST "$BASE_URL/api/v1/league/play-all"
+# Play all remaining weeks (super_admin only)
+curl -X POST "$BASE_URL/api/v1/league/play-all" -H "Authorization: Bearer $TOKEN"
 
 # Matches
 curl "$BASE_URL/api/v1/matches"
@@ -642,8 +671,9 @@ curl "$BASE_URL/api/v1/predictions"
 # Team detail (profile + standing + fixtures)
 curl "$BASE_URL/api/v1/teams/1"
 
-# Update team strength (attack_power and defense_power only)
+# Update team strength (Bearer required; team_admin only own team)
 curl -X PUT "$BASE_URL/api/v1/teams/1" \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"attack_power":80,"defense_power":73}'
 ```

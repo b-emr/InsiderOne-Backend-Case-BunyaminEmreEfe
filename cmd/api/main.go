@@ -51,6 +51,7 @@ func main() {
 
 	h := handler.NewHandlers(authSvc, leagueSvc, matchSvc, predictionSvc, leagueUISvc, teamSvc)
 	router := httpapi.NewRouter(h, httpapi.RouterOptions{
+		Auth: authSvc,
 		Ops: ops.Handlers{
 			Build: cfg.BuildInfo(),
 			DBPing: func(ctx context.Context) error {

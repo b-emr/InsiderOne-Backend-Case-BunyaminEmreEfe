@@ -5,8 +5,8 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"strings"
 
+	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/http/bearer"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/http/response"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/service"
 )
@@ -54,7 +54,7 @@ func (h AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := bearerToken(r.Header.Get("Authorization"))
+	token, err := bearer.Extract(r.Header.Get("Authorization"))
 	if err != nil {
 		response.Error(w, http.StatusUnauthorized, err.Error())
 		return
@@ -80,19 +80,4 @@ func decodeLoginRequest(body io.Reader) (string, string, error) {
 		return "", "", errors.New("email and password are required")
 	}
 	return req.Email, req.Password, nil
-}
-
-func bearerToken(header string) (string, error) {
-	if header == "" {
-		return "", errors.New("authorization header required")
-	}
-	const prefix = "Bearer "
-	if !strings.HasPrefix(header, prefix) {
-		return "", errors.New("authorization header must use Bearer scheme")
-	}
-	token := strings.TrimSpace(strings.TrimPrefix(header, prefix))
-	if token == "" {
-		return "", errors.New("bearer token is required")
-	}
-	return token, nil
 }
