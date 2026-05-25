@@ -1674,3 +1674,31 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Static UI login panel and sending Bearer on protected calls are still follow-up work ([docs/auth-roadmap.md](auth-roadmap.md)).
 - `PUT /api/v1/matches/{id}` remains public by design (case requirement did not list it as protected).
+
+---
+
+## Prompt 53 — Static UI login panel
+
+**User prompt:**
+> Add a login panel to the static frontend without hiding existing action buttons.
+>
+> Requirements: email/password login, POST login + localStorage token, GET /me on load, logout, Bearer on protected calls, 401/403 user messages, no framework, update README UI auth section and prompt-log.
+
+**Cursor output summary:**
+- Added login panel below the header in `index.html` (email, password, Login; logged-in user info + Logout).
+- Extended `app.js`: `localStorage` keys `league_access_token` / `league_user`, `restoreSession()` via `GET /api/v1/auth/me`, login/logout handlers.
+- `fetchJSON` adds `Authorization: Bearer` when `auth: true`; maps **401** / **403** to fixed UI messages.
+- Protected calls: play-next-week, play-all, reset, team PUT Save. All league action buttons remain visible.
+- Styled auth panel in `styles.css` (compact form, user info row).
+- README: new **Login and session** subsection under Web UI; manual checklist updated.
+
+**Files changed:**
+- `web/static/index.html`
+- `web/static/app.js`
+- `web/static/styles.css`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Password is not persisted in `localStorage` (token + user profile only).
+- Login errors (bad password) still show the API error text from `POST /auth/login`.

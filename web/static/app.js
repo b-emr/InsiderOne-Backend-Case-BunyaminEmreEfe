@@ -1,6 +1,11 @@
 (function () {
+  const STORAGE_TOKEN_KEY = "league_access_token";
+  const STORAGE_USER_KEY = "league_user";
+
   const API = {
     state: "/api/v1/league/state",
+    login: "/api/v1/auth/login",
+    me: "/api/v1/auth/me",
     team: function (id) {
       return "/api/v1/teams/" + id;
     },
@@ -11,6 +16,15 @@
 
   const els = {
     weekLabel: document.getElementById("week-label"),
+    authPanel: document.getElementById("auth-panel"),
+    authLoggedOut: document.getElementById("auth-logged-out"),
+    authLoggedIn: document.getElementById("auth-logged-in"),
+    authLoginForm: document.getElementById("auth-login-form"),
+    authEmail: document.getElementById("auth-email"),
+    authPassword: document.getElementById("auth-password"),
+    authLoginError: document.getElementById("auth-login-error"),
+    authUserInfo: document.getElementById("auth-user-info"),
+    authLogout: document.getElementById("auth-logout"),
     statusMessage: document.getElementById("status-message"),
     tableContainer: document.getElementById("table-container"),
     matchesTitle: document.getElementById("matches-title"),
@@ -28,8 +42,103 @@
   let loading = false;
   let teamDetailLoading = false;
   let currentTeamId = null;
+  let currentUser = null;
 
   const EDITABLE_TEAM_FIELDS = ["attack_power", "defense_power"];
+
+  const MSG_LOGIN_REQUIRED = "Please login to perform this action.";
+  const MSG_FORBIDDEN = "You do not have permission for this action.";
+
+  function getToken() {
+    return localStorage.getItem(STORAGE_TOKEN_KEY) || "";
+  }
+
+  function setToken(token) {
+    if (token) {
+      localStorage.setItem(STORAGE_TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(STORAGE_TOKEN_KEY);
+    }
+  }
+
+  function persistUser(user) {
+    currentUser = user || null;
+    if (user) {
+      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(STORAGE_USER_KEY);
+    }
+    renderAuthPanel();
+  }
+
+  function loadStoredUser() {
+    try {
+      const raw = localStorage.getItem(STORAGE_USER_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearAuth() {
+    setToken("");
+    persistUser(null);
+  }
+
+  function formatUserLabel(user) {
+    if (!user) return "";
+    const role = user.role || "user";
+    let teamPart = "";
+    if (user.team_id != null) {
+      teamPart = ' · team #' + user.team_id;
+    }
+    return (
+      '<strong>' +
+      escapeHTML(user.email || "") +
+      "</strong>" +
+      '<span class="auth-user-role"> (' +
+      escapeHTML(role) +
+      teamPart +
+      ")</span>"
+    );
+  }
+
+  function renderAuthPanel() {
+    const loggedIn = !!getToken() && !!currentUser;
+    els.authLoggedOut.hidden = loggedIn;
+    els.authLoggedIn.hidden = !loggedIn;
+    if (loggedIn) {
+      els.authUserInfo.innerHTML = "Signed in as " + formatUserLabel(currentUser);
+    }
+  }
+
+  function showAuthLoginError(message) {
+    if (!message) {
+      els.authLoginError.hidden = true;
+      els.authLoginError.textContent = "";
+      return;
+    }
+    els.authLoginError.hidden = false;
+    els.authLoginError.textContent = message;
+  }
+
+  function apiErrorMessage(status, detail) {
+    if (status === 401) return MSG_LOGIN_REQUIRED;
+    if (status === 403) return MSG_FORBIDDEN;
+    return detail;
+  }
+
+  function buildFetchHeaders(options) {
+    const headers = Object.assign({}, (options && options.headers) || {});
+    if (options && options.auth) {
+      const token = getToken();
+      if (token) {
+        headers.Authorization = "Bearer " + token;
+      }
+    }
+    return headers;
+  }
 
   function setLoading(isLoading) {
     loading = isLoading;
@@ -51,7 +160,17 @@
   }
 
   async function fetchJSON(url, options) {
-    const res = await fetch(url, options);
+    options = options || {};
+    const headers = buildFetchHeaders(options);
+    const fetchOptions = {
+      method: options.method || "GET",
+      headers: headers,
+    };
+    if (options.body != null) {
+      fetchOptions.body = options.body;
+    }
+
+    const res = await fetch(url, fetchOptions);
     if (!res.ok) {
       let detail = res.statusText;
       try {
@@ -60,7 +179,7 @@
       } catch (_) {
         /* ignore */
       }
-      throw new Error(detail);
+      throw new Error(apiErrorMessage(res.status, detail));
     }
     if (res.status === 204) return null;
     return res.json();
@@ -450,6 +569,7 @@
     try {
       const updated = await fetchJSON(API.team(currentTeamId), {
         method: "PUT",
+        auth: true,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           attack_power: attackPower,
@@ -591,7 +711,7 @@
     setLoading(true);
     showStatus("");
     try {
-      await fetchJSON(API.playNextWeek, { method: "POST" });
+      await fetchJSON(API.playNextWeek, { method: "POST", auth: true });
       await loadState();
       showStatus("Week simulated.");
     } catch (err) {
@@ -604,7 +724,7 @@
     setLoading(true);
     showStatus("");
     try {
-      await fetchJSON(API.playAll, { method: "POST" });
+      await fetchJSON(API.playAll, { method: "POST", auth: true });
       await loadState();
       showStatus("All remaining weeks simulated.");
     } catch (err) {
@@ -617,7 +737,7 @@
     setLoading(true);
     showStatus("");
     try {
-      await fetchJSON(API.reset, { method: "POST" });
+      await fetchJSON(API.reset, { method: "POST", auth: true });
       await loadState();
       showStatus("League reset.");
     } catch (err) {
@@ -625,6 +745,59 @@
       setLoading(false);
     }
   }
+
+  async function login(email, password) {
+    showAuthLoginError("");
+    const submitButton = els.authLoginForm.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
+    try {
+      const result = await fetchJSON(API.login, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email, password: password }),
+      });
+      setToken(result.access_token || "");
+      persistUser(result.user || null);
+      els.authPassword.value = "";
+      showStatus("Logged in.");
+    } catch (err) {
+      showAuthLoginError(err.message);
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
+  }
+
+  function logout() {
+    clearAuth();
+    showAuthLoginError("");
+    showStatus("Logged out.");
+  }
+
+  async function restoreSession() {
+    const token = getToken();
+    if (!token) {
+      currentUser = null;
+      renderAuthPanel();
+      return;
+    }
+
+    currentUser = loadStoredUser();
+    renderAuthPanel();
+
+    try {
+      const user = await fetchJSON(API.me, { auth: true });
+      persistUser(user);
+    } catch (_) {
+      clearAuth();
+    }
+  }
+
+  els.authLoginForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    login(els.authEmail.value.trim(), els.authPassword.value);
+  });
+
+  els.authLogout.addEventListener("click", logout);
 
   els.btnNextWeek.addEventListener("click", playNextWeek);
   els.btnPlayAll.addEventListener("click", playAll);
@@ -657,5 +830,10 @@
     }
   });
 
-  loadState();
+  async function init() {
+    await restoreSession();
+    await loadState();
+  }
+
+  init();
 })();

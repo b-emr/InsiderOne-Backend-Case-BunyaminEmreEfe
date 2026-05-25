@@ -13,6 +13,27 @@
       <p id="week-label" class="subtitle">Loading…</p>
     </header>
 
+    <section id="auth-panel" class="auth-panel" aria-label="Login">
+      <div id="auth-logged-out" class="auth-logged-out">
+        <form id="auth-login-form" class="auth-login-form">
+          <label class="auth-field">
+            <span>Email</span>
+            <input id="auth-email" name="email" type="email" autocomplete="username" required />
+          </label>
+          <label class="auth-field">
+            <span>Password</span>
+            <input id="auth-password" name="password" type="password" autocomplete="current-password" required />
+          </label>
+          <button type="submit" class="btn btn-primary btn-compact">Login</button>
+        </form>
+        <p id="auth-login-error" class="auth-login-error" hidden></p>
+      </div>
+      <div id="auth-logged-in" class="auth-logged-in" hidden>
+        <p id="auth-user-info" class="auth-user-info"></p>
+        <button id="auth-logout" type="button" class="btn btn-secondary btn-compact">Logout</button>
+      </div>
+    </section>
+
     <p id="status-message" class="status-message" hidden></p>
 
     <div class="dashboard">

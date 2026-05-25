@@ -477,6 +477,39 @@ Open **http://localhost:8080** after `make run`. The page loads league state fro
 | **Match Results** | Latest played week — 2 matches with scores; empty at week 0 with “No matches played yet.” |
 | **Championship Predictions** | Title probabilities or season-end champion |
 
+### Login and session
+
+A compact **login panel** appears below the page title (no registration flow).
+
+| State | UI |
+|-------|-----|
+| Logged out | Email + password fields and **Login** |
+| Logged in | Signed-in email, role (and `team_id` for `team_admin`), **Logout** |
+
+**On login:** `POST /api/v1/auth/login` → `access_token` saved in `localStorage` (`league_access_token`) and user info in `league_user`.
+
+**On page load:** if a token exists, the UI calls `GET /api/v1/auth/me` with `Authorization: Bearer`. Invalid or expired tokens are removed from `localStorage`.
+
+**On logout:** token and cached user info are cleared.
+
+**Protected actions** send the Bearer header when a token is present:
+
+- `POST /api/v1/league/play-next-week`
+- `POST /api/v1/league/play-all`
+- `POST /api/v1/league/reset`
+- `PUT /api/v1/teams/{id}` (team **Save** in the modal)
+
+**Error messages (API-driven):**
+
+| Status | Message shown in the UI |
+|--------|-------------------------|
+| **401** | *Please login to perform this action.* |
+| **403** | *You do not have permission for this action.* |
+
+**Next Week**, **Play All**, **Reset League**, and the team **Save** button stay **visible for everyone** — the backend enforces roles. Example: log in as `arsenal.admin@league.local` / `user1234` to edit Arsenal only; `superadmin@league.local` / `user1234` for league controls.
+
+Demo accounts: see [Demo users](#demo-users-local-authentication-seed) below.
+
 ### Buttons
 
 - **Next Week** (under Match Results) — calls `POST /api/v1/league/play-next-week`, simulates the next unplayed week, then refreshes the page state. Disabled while a request is in flight or when the season is complete.
@@ -612,11 +645,14 @@ Automated checks (run with `make test`):
 
 Manual UI checklist (http://localhost:8080):
 
-1. **Reset League** → Week 0 of 6, empty match panel, zeroed table, predictions unavailable.
-2. **Next Week** × 6 → each step shows 2 results; header advances; table updates.
-3. After week 3 → predictions hidden. After week 4 → predictions visible immediately.
-4. **Play All** from week 0 → season completes at week 6; action buttons disabled.
-5. Click a **League Table** row → team detail modal; edit `attack_power` / `defense_power` and **Save** → detail and table refresh.
+1. **Login** as `superadmin@league.local` / `user1234` → panel shows signed-in user; reload page → session restored via `/auth/me`.
+2. **Logout** → token cleared; **Next Week** without login → *Please login to perform this action.*
+3. **Reset League** → Week 0 of 6, empty match panel, zeroed table, predictions unavailable.
+4. **Next Week** × 6 → each step shows 2 results; header advances; table updates.
+5. After week 3 → predictions hidden. After week 4 → predictions visible immediately.
+6. **Play All** from week 0 → season completes at week 6; action buttons disabled.
+7. Click a **League Table** row → team detail modal; edit `attack_power` / `defense_power` and **Save** → detail and table refresh.
+8. Log in as `arsenal.admin@league.local` → edit Arsenal OK; edit another team → *You do not have permission for this action.*
 
 Live API smoke (after `make run`):
 
