@@ -19,3 +19,6 @@ coverage.out
 # Docker/Postgres
 data/
 tmp/
+
+# Kubernetes
+k8s/

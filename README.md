@@ -435,9 +435,15 @@ curl "http://<EC2_PUBLIC_IP>/ping"
 
 Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) · Evidence: [`docs/evidence/ci-cd-ghcr.md`](docs/evidence/ci-cd-ghcr.md)
 
-- **Pull requests** run Go tests, Docker build, and Trivy scan — **no** GHCR push.
-- **Push to `main`** (and `v*` tags) runs the same pipeline, then pushes the image to **GHCR** after a successful scan.
-- **EC2 / minikube** deploys the GHCR image with Helm (`ghcr.io/b-emr/insider-league-api:latest` in the lab). The GHCR package is **public** for this case so minikube can pull without `imagePullSecrets`.
+### Continuous integration (automated)
+
+| Stage | When | What happens |
+|-------|------|----------------|
+| **CI** | Every PR and push to `main` / `v*` tags | `go test`, Docker build, Trivy scan |
+| **Image push** | Push to `main` or `v*` tag only (not PRs) | Publishes `ghcr.io/<owner>/insider-league-api:latest` (+ `:sha`) to **GHCR** |
+
+- **Pull requests** run CI only — **no** GHCR push.
+- Image push uses the built-in `GITHUB_TOKEN` (no long-lived registry secret for public GHCR).
 - **Public demo URL:** [http://51.20.68.60/ping](http://51.20.68.60/ping) (EC2 Nginx → minikube ingress).
 
 | Trigger | Image push to GHCR |
@@ -445,6 +451,17 @@ Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) · Evidence: [`
 | `pull_request` | No |
 | Push to `main` | Yes (`:latest` + `:sha`) |
 | Tag `v*` | Yes (`:tag` + `:sha`) |
+
+### Deployment (manual)
+
+**CD to EC2/minikube is manual for now.** After CI pushes a new image to GHCR, a maintainer SSHs to the Track A EC2 instance and runs Helm.
+
+**Why not GitHub Actions SSH deploy?** Opening SSH to GitHub-hosted runners would weaken the security model. The EC2 security group keeps **SSH (port 22) restricted to the maintainer IP** only. Automatic deploy from Actions is intentionally not enabled.
+
+**Future CD options** (not implemented):
+
+- **GitHub self-hosted runner** on EC2 (deploy without exposing SSH to the public internet)
+- **GitOps** with **Argo CD** or **Flux** (cluster pulls desired state from git)
 
 ### Pipeline steps
 
@@ -470,19 +487,29 @@ make ci-local          # go mod download + go test ./...
 make docker-scan-local # docker build + Trivy scan (requires Trivy CLI)
 ```
 
-### Deploy GHCR image on EC2 / minikube (Helm)
+### Manual deploy to EC2 / minikube (Helm)
+
+Prerequisites: CI has pushed `ghcr.io/b-emr/insider-league-api:latest`, minikube is running on EC2, Postgres service **`league-postgres`** is reachable from the cluster, and your IP is allowed for SSH in the security group.
 
 ```bash
+ssh -i your-key.pem ubuntu@<EC2_PUBLIC_IP>
+
+cd ~/InsiderOne-Backend-Case-BunyaminEmreEfe
+git pull
 helm upgrade --install league-api ./charts/league-api \
   -f ./charts/league-api/values-dev.yaml \
   --set image.repository=ghcr.io/b-emr/insider-league-api \
   --set image.tag=latest \
-  --set imagePullPolicy=Always \
-  --set secret.databaseUrl='postgres://league:YOUR_PASSWORD@postgres:5432/league?sslmode=disable' \
-  --set secret.jwtSecret='local-dev-only-jwt-secret-not-for-production'
+  --set image.pullPolicy=Always \
+  --set secret.databaseUrl='postgres://league:league@league-postgres:5432/league?sslmode=disable' \
+  --set secret.jwtSecret='<JWT_SECRET>'
+kubectl rollout restart deployment/league-api
+kubectl rollout status deployment/league-api
 ```
 
-Public access uses **host Nginx → minikube ingress** (see [Track A — Public URL](#track-a--public-url-nginx-reverse-proxy)). SSH auto-deploy from GitHub Actions is **not** implemented yet.
+Replace `<JWT_SECRET>` with your real signing secret (never commit it). Optional smoke test on the EC2 host (via Nginx): `curl -fsS http://localhost/ping`.
+
+Public access uses **host Nginx → minikube ingress** (see [Track A — Public URL](#track-a--public-url-nginx-reverse-proxy)). From your laptop: `curl http://<EC2_PUBLIC_IP>/ping`.
 
 ## League rules
 
@@ -942,7 +969,7 @@ make docker-test-smoke
 | [docs/evidence/ec2-bootstrap.md](docs/evidence/ec2-bootstrap.md) | EC2 minikube bootstrap evidence |
 | [docs/evidence/public-url.md](docs/evidence/public-url.md) | Track A public URL / Nginx reverse proxy evidence |
 | [docs/evidence/ci-cd-ghcr.md](docs/evidence/ci-cd-ghcr.md) | CI/CD, GHCR, and Helm deployment evidence |
-| [.github/workflows/ci.yml](.github/workflows/ci.yml) | GitHub Actions CI/CD pipeline |
+| [.github/workflows/ci.yml](.github/workflows/ci.yml) | GitHub Actions CI (test, build, scan, GHCR push) |
 
 ## AI-assisted development
 

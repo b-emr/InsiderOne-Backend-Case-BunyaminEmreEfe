@@ -1773,3 +1773,47 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Host migrations still use shell `DATABASE_URL` (`localhost:5433`), not the container DSN.
 - JWT warning logs `(local development placeholder)` instead of the secret value.
+
+---
+
+## Prompt 57 — GitHub Actions EC2 CD deploy
+
+**User prompt:**
+> Add CD step: after main CI + GHCR push, SSH to EC2, git pull, helm upgrade with GHCR latest, JWT_SECRET from secrets, rollout restart, curl localhost/ping. Secrets: EC2_HOST, EC2_USER (ubuntu), EC2_SSH_KEY, JWT_SECRET. No secrets in logs. Update README and prompt-log.
+
+**Cursor output summary:**
+- Added `.github/workflows/deploy.yml` triggered by `workflow_run` when **CI** completes successfully on **main** (push only, not PRs).
+- Remote script: `git pull`, `helm upgrade --install` with `values-dev.yaml`, GHCR image `latest`, `league-postgres` DSN, `secret.jwtSecret` from masked `JWT_SECRET` via `appleboy/ssh-action` `envs`.
+- `kubectl rollout restart` + `rollout status`, smoke `curl http://localhost/ping`.
+- README: CI vs CD table, GitHub Secrets for deploy, manual EC2 fallback commands.
+
+**Files changed:**
+- `.github/workflows/deploy.yml`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Configure repository secrets before first deploy; `EC2_USER` optional (defaults to `ubuntu` in workflow).
+- EC2 must have repo at `~/InsiderOne-Backend-Case-BunyaminEmreEfe`, minikube, helm, kubectl, and Postgres service `league-postgres` reachable from the cluster.
+- Tag pushes (`v*`) push images but do not trigger this deploy workflow (main branch only).
+
+---
+
+## Prompt 58 — Revert automatic EC2 deploy; document manual CD
+
+**User prompt:**
+> Remove automatic EC2 SSH deploy workflow for security (SSH restricted to maintainer IP). Keep CI (test, build, Trivy, GHCR push). Document manual Helm deploy on EC2 and future CD options (self-hosted runner, GitOps). Update README and prompt-log. Do not change ci.yml or app logic.
+
+**Cursor output summary:**
+- Deleted `.github/workflows/deploy.yml` (no GitHub Actions SSH to EC2).
+- README: CI publishes to GHCR; deployment to minikube is **manual**; maintainer-only SSH in security group; manual `helm upgrade` commands; future CD notes (self-hosted runner, Argo CD/Flux).
+- Removed deploy workflow from project layout table.
+
+**Files changed:**
+- `.github/workflows/deploy.yml` (removed)
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- After `main` CI completes, pull latest image on EC2 with the documented Helm commands.
+- Prompt 57 auto-deploy workflow is superseded by this decision.
