@@ -1750,3 +1750,26 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Hard-refresh static assets if the browser caches old `app.js`.
+
+---
+
+## Prompt 56 — Environment variables: .env, Compose, and config warnings
+
+**User prompt:**
+> Inspect env loading for Compose vs Go. Add env_file: .env for api, override DATABASE_URL for postgres service, config warnings for optional vars and errors for required (no JWT default in production). Update README, .env.example, prompt-log. Validate docker compose config/up/curl.
+
+**Cursor output summary:**
+- **Before:** Compose did not inject `.env` into containers (only `${VAR}` substitution from project `.env` if used). Go did not read `.env` files. `api` used inline `environment` with host-substitution defaults.
+- **After:** `api` uses `env_file: .env` (`required: false`) + `environment.DATABASE_URL` override for `postgres:5432`. `internal/config` logs warnings for missing optional vars; `DATABASE_URL` and `JWT_SECRET` required when `APP_ENV=production`; local defaults with warnings otherwise. `APP_ENV` default `local`; `APP_PORT` maps to `HTTP_ADDR` when unset.
+- Added `internal/config/config_test.go`. Updated README configuration and Compose validation section.
+
+**Files changed:**
+- `internal/config/config.go`, `config_test.go`
+- `docker-compose.yml`
+- `.env.example`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Host migrations still use shell `DATABASE_URL` (`localhost:5433`), not the container DSN.
+- JWT warning logs `(local development placeholder)` instead of the secret value.

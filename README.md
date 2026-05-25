@@ -69,7 +69,18 @@ cp .env.example .env
 set -a && source .env && set +a
 ```
 
-The application reads configuration from the process environment (`HTTP_ADDR`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN_MINUTES`, `APP_ENV`). It does **not** load `.env` automatically — export variables into your shell or configure your IDE. The `api` service in `docker-compose.yml` sets defaults inline; you can override JWT settings from the host when starting compose (see [JWT deployment](#jwt-deployment)).
+The Go API reads the **process environment only** — it does **not** open or parse a `.env` file itself. For local native runs, export variables from `.env` into your shell (or use your IDE). For Docker Compose, the `api` service loads `.env` via `env_file` (see below).
+
+### How `.env` is used
+
+| Context | Who reads `.env` | Notes |
+|---------|------------------|--------|
+| **Native `make run`** | You (`source .env` or IDE) | Copy [`.env.example`](.env.example) → `.env` (gitignored) |
+| **Docker Compose `api`** | Compose `env_file: .env` | Not mounted into the image; not copied into the Dockerfile |
+| **Compose variable substitution** | Compose (project root `.env`) | Used for `${VAR}` in `docker-compose.yml` only if referenced |
+| **Host `make migrate-up`** | Your shell | Use host `DATABASE_URL` (`localhost:5433`) |
+
+The `api` service sets `env_file: .env` (`required: false` so `docker compose up` still works before you copy `.env.example`). **DATABASE_URL** in the service `environment` block **overrides** any host-local value from `.env` so the container always uses `postgres:5432`.
 
 ### Database URLs: host vs Docker network
 
@@ -800,22 +811,40 @@ Useful ad-hoc queries and schema notes: [docs/sql.md](docs/sql.md).
 
 ## Configuration
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `HTTP_ADDR` | `:8080` | API listen address |
-| `DATABASE_URL` | `postgres://league:league@localhost:5433/league?sslmode=disable` | PostgreSQL DSN (port **5433** matches `docker-compose.yml`) |
-| `JWT_SECRET` | `local-dev-only-jwt-secret-not-for-production` (dev only) | HMAC secret for JWT signing — **required** when `APP_ENV=production` |
-| `JWT_EXPIRES_IN_MINUTES` | `60` | Access token lifetime in minutes |
-| `APP_ENV` | `development` | When `production`, `JWT_SECRET` must be set explicitly |
+Startup loads env vars in [`internal/config`](internal/config/config.go). Missing **optional** values log warnings (for example `HTTP_ADDR not set, using default :8080`). Missing **required** values fail fast with a clear error (no silent production defaults for secrets).
 
-Copy [`.env.example`](.env.example) to `.env` for local development.
+| Variable | Required | Default (non-production) | Description |
+|----------|----------|---------------------------|-------------|
+| `DATABASE_URL` | Yes when `APP_ENV=production` | `postgres://league:league@localhost:5433/league?sslmode=disable` | PostgreSQL DSN |
+| `JWT_SECRET` | Yes when `APP_ENV=production` | Local dev placeholder (not logged in full) | HMAC secret for JWT — **never** auto-defaults in production |
+| `HTTP_ADDR` | No | `:8080` | API listen address |
+| `APP_PORT` | No | — | If `HTTP_ADDR` unset, listen on `:APP_PORT` |
+| `APP_ENV` | No | `local` | `production` enforces required `DATABASE_URL` and `JWT_SECRET` |
+| `JWT_EXPIRES_IN_MINUTES` | No | `60` | Access token lifetime |
+| `SIMULATION_SEED` | No | `42` | Fixture/simulation seed |
+| `VERSION` / `COMMIT` / `BUILD_TIME` | No | `dev` / `unknown` / `unknown` | `GET /version` metadata |
+
+`LOG_LEVEL` is used by the Helm chart only; the Go API does not read it.
+
+Copy [`.env.example`](.env.example) to `.env` for local development (never commit `.env`).
+
+### Validate Docker Compose env wiring
+
+```bash
+cp -n .env.example .env   # optional; compose works without .env (api uses in-file DATABASE_URL override)
+docker compose config      # inspect merged api environment
+docker compose up --build -d
+docker compose logs api | head -20   # expect config warnings if .env omitted; no secret values in logs
+curl -sf http://localhost:8080/ping
+curl -sf http://localhost:8080/healthz
+```
 
 ### JWT deployment
 
 | Environment | `JWT_SECRET` | `JWT_EXPIRES_IN_MINUTES` | `APP_ENV` |
 |-------------|--------------|---------------------------|-----------|
 | Local native (`make run`) | From shell / `.env` (placeholder in `.env.example`) | `60` (default) | `development` |
-| Docker Compose (`make compose-up`) | `${JWT_SECRET:-local-dev-only-jwt-secret-not-for-production}` | `${JWT_EXPIRES_IN_MINUTES:-60}` | `${APP_ENV:-development}` |
+| Docker Compose (`make compose-up`) | From `.env` via `env_file` (placeholder in `.env.example`) | From `.env` or default `60` | From `.env` or default `local` |
 | Helm dev (`values-dev.yaml`) | Secret `JWT_SECRET` — placeholder in chart | ConfigMap `60` | `development` |
 | Helm prod (`values-prod.yaml`) | **Override** `CHANGE_ME_USE_STRONG_JWT_SECRET` at install | ConfigMap `60` | `production` |
 
@@ -828,12 +857,10 @@ make migrate-up
 make run
 ```
 
-**Docker Compose** — optional overrides from the host (same placeholders as `.env.example`):
+**Docker Compose** — copy `.env.example` to `.env`; Compose loads it for the `api` service (`DATABASE_URL` still overridden to `postgres:5432`):
 
 ```bash
-export JWT_SECRET='local-dev-only-jwt-secret-not-for-production'
-export JWT_EXPIRES_IN_MINUTES=60
-export APP_ENV=development
+cp .env.example .env
 make compose-up
 ```
 

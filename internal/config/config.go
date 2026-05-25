@@ -2,13 +2,17 @@ package config
 
 import (
 	"fmt"
+	"log"
 	"os"
 	"strconv"
 
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/version"
 )
 
-const localJWTSecretDefault = "local-dev-only-jwt-secret-not-for-production"
+const (
+	localJWTSecretDefault  = "local-dev-only-jwt-secret-not-for-production"
+	localDatabaseURLDefault = "postgres://league:league@localhost:5433/league?sslmode=disable"
+)
 
 // Config holds runtime settings loaded from the environment.
 type Config struct {
@@ -24,47 +28,99 @@ type Config struct {
 }
 
 // Load reads configuration from environment variables with sensible defaults.
+// Optional missing values log warnings; required values return an error at startup.
 func Load() (Config, error) {
-	appEnv := envOrDefault("APP_ENV", "development")
-	jwtSecret := os.Getenv("JWT_SECRET")
-	if jwtSecret == "" {
-		if appEnv == "production" {
-			return Config{}, fmt.Errorf("JWT_SECRET is required when APP_ENV=production")
-		}
-		jwtSecret = localJWTSecretDefault
+	appEnv := envOrWarn("APP_ENV", "local")
+
+	databaseURL, err := loadDatabaseURL(appEnv)
+	if err != nil {
+		return Config{}, err
 	}
 
+	jwtSecret, err := loadJWTSecret(appEnv)
+	if err != nil {
+		return Config{}, err
+	}
+
+	httpAddr := loadHTTPAddr()
+
 	cfg := Config{
-		HTTPAddr:            envOrDefault("HTTP_ADDR", ":8080"),
-		DatabaseURL:         envOrDefault("DATABASE_URL", "postgres://league:league@localhost:5433/league?sslmode=disable"),
-		SimSeed:             envInt64OrDefault("SIMULATION_SEED", 42),
-		Version:             envOrDefault("VERSION", version.Version),
-		Commit:              envOrDefault("COMMIT", version.Commit),
-		BuildTime:           envOrDefault("BUILD_TIME", version.BuildTime),
+		HTTPAddr:            httpAddr,
+		DatabaseURL:         databaseURL,
+		SimSeed:             envInt64OrWarn("SIMULATION_SEED", 42),
+		Version:             envOrWarn("VERSION", version.Version),
+		Commit:              envOrWarn("COMMIT", version.Commit),
+		BuildTime:           envOrWarn("BUILD_TIME", version.BuildTime),
 		AppEnv:              appEnv,
 		JWTSecret:           jwtSecret,
-		JWTExpiresInMinutes: int(envInt64OrDefault("JWT_EXPIRES_IN_MINUTES", 60)),
+		JWTExpiresInMinutes: int(envInt64OrWarn("JWT_EXPIRES_IN_MINUTES", 60)),
 	}
 	return cfg, nil
 }
 
-func envInt64OrDefault(key string, fallback int64) int64 {
+func isProductionEnv(appEnv string) bool {
+	return appEnv == "production"
+}
+
+func loadDatabaseURL(appEnv string) (string, error) {
+	if v := os.Getenv("DATABASE_URL"); v != "" {
+		return v, nil
+	}
+	if isProductionEnv(appEnv) {
+		return "", fmt.Errorf("DATABASE_URL is required when APP_ENV=production")
+	}
+	warnDefault("DATABASE_URL", localDatabaseURLDefault)
+	return localDatabaseURLDefault, nil
+}
+
+func loadJWTSecret(appEnv string) (string, error) {
+	if v := os.Getenv("JWT_SECRET"); v != "" {
+		return v, nil
+	}
+	if isProductionEnv(appEnv) {
+		return "", fmt.Errorf("JWT_SECRET is required when APP_ENV=production")
+	}
+	warnDefault("JWT_SECRET", "(local development placeholder)")
+	return localJWTSecretDefault, nil
+}
+
+func loadHTTPAddr() string {
+	if v := os.Getenv("HTTP_ADDR"); v != "" {
+		return v
+	}
+	if port := os.Getenv("APP_PORT"); port != "" {
+		addr := ":" + port
+		log.Printf("HTTP_ADDR not set, using APP_PORT %s", addr)
+		return addr
+	}
+	warnDefault("HTTP_ADDR", ":8080")
+	return ":8080"
+}
+
+func envOrWarn(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	warnDefault(key, fallback)
+	return fallback
+}
+
+func envInt64OrWarn(key string, fallback int64) int64 {
 	v := os.Getenv(key)
 	if v == "" {
+		warnDefault(key, strconv.FormatInt(fallback, 10))
 		return fallback
 	}
 	n, err := strconv.ParseInt(v, 10, 64)
 	if err != nil {
+		log.Printf("%s invalid (%q), using default %d", key, v, fallback)
 		return fallback
 	}
 	return n
 }
 
-func envOrDefault(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
+func warnDefault(key, value string) {
+	log.Printf("%s not set, using default %s", key, value)
 }
 
 // BuildInfo returns release metadata for operational endpoints.
@@ -88,5 +144,5 @@ func (c Config) Addr() string {
 
 // String summarizes non-secret config for logs.
 func (c Config) String() string {
-	return fmt.Sprintf("http=%s", c.HTTPAddr)
+	return fmt.Sprintf("env=%s http=%s", c.AppEnv, c.HTTPAddr)
 }
