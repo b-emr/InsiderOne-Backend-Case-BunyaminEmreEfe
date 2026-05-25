@@ -1129,6 +1129,7 @@ make docker-test-smoke
 
 | Document | Description |
 |----------|-------------|
+| [docs/project-summary-tr.md](docs/project-summary-tr.md) | **Türkçe** — proje özeti (mimari, auth, LLM, deploy, CI/CD) |
 | [docs/architecture.md](docs/architecture.md) | Layer design and data flows |
 | [docs/sql.md](docs/sql.md) | Schema overview and sample queries |
 | [docs/ui-roadmap.md](docs/ui-roadmap.md) | Static UI goals, panels, and acceptance criteria |
