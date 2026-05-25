@@ -1562,3 +1562,24 @@ Copy the block below for each new entry:
 **Manual follow-up notes:**
 - Run `make migrate-up` on existing databases to apply `000006_users.up.sql`.
 - Re-seeding on non-empty `users` table will fail on duplicate email — use fresh DB or down migration first.
+
+---
+
+## Prompt 49 — User domain model and repository
+
+**User prompt:**
+> Implement User domain model, role constants, UserRepository (GetByEmail, GetByID), PostgreSQL implementation. Do not expose password_hash in API (UserPublic). No JWT or frontend yet. Update prompt-log.
+
+**Cursor output summary:**
+- Added `domain.User` with roles `super_admin` / `team_admin`, `User.Public()` for API-safe fields without password hash.
+- Added `repository.UserRepository` and `postgres.UserRepository` with GetByEmail/GetByID mapping `users` table.
+- Added `domain/user_test.go` for role validation and Public() behavior. No postgres repository tests (none existed in project).
+
+**Files changed:**
+- `internal/domain/user.go`, `user_test.go`
+- `internal/repository/user.go`
+- `internal/repository/postgres/user.go`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Wire `NewUserRepository` in `cmd/api` when auth service is implemented.
