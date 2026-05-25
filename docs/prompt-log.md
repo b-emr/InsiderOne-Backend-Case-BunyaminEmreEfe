@@ -1967,3 +1967,103 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Static UI “Ask LLM” panel and Postman collection entry are still pending.
+
+---
+
+## Prompt 65 — Ask LLM static UI panel
+
+**User prompt:**
+> Add Ask LLM panel to static frontend: textarea, button, answer/loading/error states, POST /api/v1/llm/ask with Bearer token, LLM-specific 401/403 messages, backend errors for disabled LLM, show answer and metadata, no API key in UI, README + prompt-log.
+
+**Cursor output summary:**
+- Added **Ask LLM** section in `index.html` (textarea, button, loading, error, answer + metadata).
+- `app.js`: `askLLM()` → `POST /api/v1/llm/ask` with `{ message }` and Bearer token when stored; `context: "llm"` for dedicated 401/403 copy.
+- CSS for full-width panel below the league dashboard; disabled states while loading.
+- README UI section: fourth panel, Ask LLM behavior, error table, link to env setup.
+
+**Files changed:**
+- `web/static/index.html`
+- `web/static/app.js`
+- `web/static/styles.css`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Optional: add `POST /api/v1/llm/ask` to Postman collection.
+
+---
+
+## Prompt 66 — Fix Ask LLM frontend request/loading
+
+**User prompt:**
+> Fix Ask LLM: button not sending POST /api/v1/llm/ask, no loading state. Wire listener after DOM ready, validate textarea, try/catch/finally, button "Asking...", error mapping 401/403/400/503, README unchanged, prompt-log.
+
+**Cursor output summary:**
+- Root cause hardening: bind Ask LLM click handler in `bindEventListeners()` on `DOMContentLoaded` (not only at parse time); null-safe DOM lookups via `getLLMNodes()`.
+- Dedicated `fetchLLMAsk()` — explicit `POST` with JSON body `{ message }`, `Content-Type`, and Bearer token from `localStorage` when present.
+- Loading UX: disable button/textarea, show loading line, button text **Asking...**, duplicate-click guard, `finally` always restores **Ask LLM**.
+- Errors: 401/403 fixed copy; 400/503 use backend `error`; other statuses → *LLM request failed*.
+- `console.debug("[Ask LLM] POST …")` only (no tokens).
+
+**Files changed:**
+- `web/static/app.js`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Hard-refresh browser cache (`Ctrl+Shift+R`) if an old `app.js` was cached without the LLM panel wiring.
+
+---
+
+## Prompt 67 — Fix Ask LLM double JSON read
+
+**User prompt:**
+> Error: Failed to execute 'json' on 'Response': body stream already read
+
+**Cursor output summary:**
+- `fetchLLMAsk` parsed `res.json()` once for error detail, then called `res.json()` again on success — fixed to parse once and return the same object.
+
+**Files changed:**
+- `web/static/app.js`
+- `docs/prompt-log.md`
+
+---
+
+## Prompt 68 — Fix response body double-read (follow-up)
+
+**User prompt:**
+> Still seeing: Failed to execute 'json' on 'Response': body stream already read
+
+**Cursor output summary:**
+- Added `readResponseJSON(res)` (`res.text()` + `JSON.parse` once).
+- Refactored `fetchLLMAsk` and `fetchJSON` to use it.
+- Cache-bust: `app.js?v=2` in `index.html`.
+
+**Files changed:**
+- `web/static/app.js`
+- `web/static/index.html`
+- `docs/prompt-log.md`
+
+---
+
+## Prompt 69 — LLM championship estimates before week 4
+
+**User prompt:**
+> Fix LLM pre-week-4 championship behavior: allow analytical estimates from standings/teams/matches; do not refuse; label as LLM estimate not official backend prediction; keep official predictions week 4+ only in context; update PromptBuilder tests, LeagueContextBuilder tests, llm-roadmap, prompt-log.
+
+**Cursor output summary:**
+- Rewrote `systemInstructionText`: removed instruction to refuse championship probability questions before week 4.
+- Before week 4: LLM must estimate using full context (standings, played/remaining matches, attack/defense, etc.) and label as **LLM analytical estimate**.
+- Week 4+ with `predictions_available`: may cite official backend `predictions` array; must not relabel as own estimate.
+- `LeagueContextBuilder` unchanged — still omits championship predictions before week 4.
+- Tests: `PromptBuilder` pre-week-4 allowance, no refusal phrases, official vs estimate distinction; `LeagueContextBuilder_BeforeWeek4_IncludesDataForAnalyticalEstimates`.
+- `docs/llm-roadmap.md`: official backend predictions (week 4+) vs LLM analytical estimates (any week).
+
+**Files changed:**
+- `internal/llm/prompt_builder.go`
+- `internal/llm/prompt_builder_test.go`
+- `internal/llm/league_context_test.go`
+- `docs/llm-roadmap.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Restart API after deploy so new system instructions apply to Gemini calls.

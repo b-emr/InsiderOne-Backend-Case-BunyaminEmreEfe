@@ -126,6 +126,54 @@ func TestLeagueContextBuilder_PredictionsFromWeek4(t *testing.T) {
 	}
 }
 
+func TestLeagueContextBuilder_BeforeWeek4_IncludesDataForAnalyticalEstimates(t *testing.T) {
+	builder := NewLeagueContextBuilder(&stubLeagueContextSource{
+		state: domain.LeagueState{CurrentWeek: 3},
+		standings: []domain.Standing{
+			{TeamID: 1, TeamName: "Arsenal", Rank: 1, Points: 7},
+			{TeamID: 2, TeamName: "Chelsea", Rank: 2, Points: 6},
+		},
+		teams: testTeamsForContext(),
+		matches: []domain.Match{
+			{ID: 1, Week: 1, HomeTeamID: 1, AwayTeamID: 2, Status: domain.MatchStatusPlayed, HomeGoals: hg(2), AwayGoals: hg(1)},
+			{ID: 2, Week: 4, HomeTeamID: 1, AwayTeamID: 2, Status: domain.MatchStatusScheduled},
+		},
+		matchesByWeek: map[int][]domain.Match{
+			3: {{ID: 10, Week: 3, HomeTeamID: 1, AwayTeamID: 2, Status: domain.MatchStatusScheduled}},
+		},
+		predictions: []domain.ChampionshipPrediction{
+			{TeamID: 1, TeamName: "Arsenal", Percentage: 99},
+		},
+	})
+
+	ctx, err := builder.Build(context.Background())
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	if ctx.CurrentWeek != 3 {
+		t.Fatalf("current_week = %d", ctx.CurrentWeek)
+	}
+	if len(ctx.Standings) != 2 {
+		t.Fatalf("standings len = %d", len(ctx.Standings))
+	}
+	if len(ctx.Teams) != 2 || ctx.Teams[0].AttackPower == 0 {
+		t.Fatalf("teams = %+v", ctx.Teams)
+	}
+	if len(ctx.PlayedMatches) != 1 {
+		t.Fatalf("played = %d", len(ctx.PlayedMatches))
+	}
+	if len(ctx.RemainingFixtures) != 1 {
+		t.Fatalf("remaining = %d", len(ctx.RemainingFixtures))
+	}
+	if len(ctx.CurrentWeekMatches) != 1 {
+		t.Fatalf("current week matches = %d", len(ctx.CurrentWeekMatches))
+	}
+	if ctx.PredictionsAvailable || len(ctx.Predictions) != 0 {
+		t.Fatalf("predictions should be omitted before week 4: available=%v len=%d",
+			ctx.PredictionsAvailable, len(ctx.Predictions))
+	}
+}
+
 func TestLeagueContextBuilder_NoPredictionsBeforeWeek4(t *testing.T) {
 	builder := NewLeagueContextBuilder(&stubLeagueContextSource{
 		state: domain.LeagueState{CurrentWeek: 3},

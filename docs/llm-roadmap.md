@@ -154,7 +154,7 @@ The backend **builds** context from live DB state on each ask (no stale client-s
 | **Played match results** | `MatchService.List` filtered `status = played` | Home/away, goals, week |
 | **Remaining fixtures** | `MatchService.List` filtered `status = scheduled` | Future weeks still to play |
 | **Teams** | `TeamRepository` (or list) | `id`, `name`, `attack_power`, `defense_power` |
-| **Championship predictions** | `PredictionService.Championship` | **Only if** `current_week >= 4` (same rule as `GET /api/v1/predictions`); omit or mark unavailable before week 4 |
+| **Championship predictions** | `PredictionService.Championship` | **Only if** `current_week >= 4` (same rule as `GET /api/v1/predictions`); omitted from context before week 4 |
 | **User prompt** | Request body | Appended as the user question after structured context |
 
 ### System instruction (behavioral)
@@ -164,8 +164,16 @@ The provider system message should instruct the model to:
 - Answer **only** from the JSON/text context block provided.
 - Say "I don't have that information in the current league data" when the context is insufficient.
 - **Not** invent match results, standings, or probabilities.
-- **Not** claim exact title percentages unless the context includes backend Monte Carlo percentages (after week 4).
 - Keep answers concise and relevant to the football league demo.
+
+### Official backend predictions vs LLM analytical estimates
+
+| When | Backend `predictions` in context | Ask LLM behavior |
+|------|----------------------------------|------------------|
+| **`current_week` < 4** | Not included (`predictions_available: false`) | The LLM **may** answer championship probability questions using standings, played results, remaining fixtures, team `attack_power` / `defense_power`, and other context fields. It must **label** any percentage as an **LLM analytical estimate**, not an official backend probability. |
+| **`current_week` >= 4** | Included when available (Monte Carlo from `PredictionService`, same as `GET /api/v1/predictions`) | The LLM may cite **official** backend percentages from the `predictions` array and must not relabel them as its own estimate. |
+
+`GET /api/v1/predictions` and `PredictionService` availability rules are unchanged (week 4+ only). Only the **Ask LLM** prompt allows pre-week-4 **analytical** estimates.
 
 `LeagueContextBuilder` may reuse `LeagueUIComposer` patterns but must include **full** played/scheduled match lists and all teams, not only the UI aggregate subset.
 
@@ -182,7 +190,7 @@ The provider system message should instruct the model to:
 | **Prompt length limit** | `LLM_MAX_PROMPT_CHARS` (e.g. 500–1000); reject longer prompts with **400** |
 | **Request timeout** | `LLM_REQUEST_TIMEOUT` (e.g. 30s) on context + Gemini HTTP client |
 | **Grounded answers** | System prompt + post-check that answer does not contradict provided standings (optional v2: citation) |
-| **Probabilities** | Model must not state precise title % unless `predictions` array is present in context |
+| **Probabilities** | Before week 4: LLM estimates only, clearly labeled. Week 4+: may cite official `predictions` when present; must not claim official % without them |
 | **Logging** | Log request id, user id, week, latency — **not** full prompts/responses in production if sensitive; never log API key |
 | **Rate limiting** | Optional v2: per-user throttle to control Gemini cost |
 

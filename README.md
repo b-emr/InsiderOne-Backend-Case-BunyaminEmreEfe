@@ -527,13 +527,14 @@ Fixtures are generated in Go (`domain.GenerateSchedule`) on reset when no valid 
 
 ## Web UI
 
-Open **http://localhost:8080** after `make run`. The page loads league state from `GET /api/v1/league/state` and renders three panels:
+Open **http://localhost:8080** after `make run`. The page loads league state from `GET /api/v1/league/state` and renders three league panels plus an **Ask LLM** section:
 
 | Panel | Content |
 |-------|---------|
 | **League Table** | Standings (PTS, P, W, D, L, GD) in backend rank order — click a team row to open team details |
 | **Match Results** | Latest played week — 2 matches with scores; empty at week 0 with “No matches played yet.” |
 | **Championship Predictions** | Title probabilities or season-end champion |
+| **Ask LLM** | Natural-language questions about the current league (requires login; backend `LLM_ENABLED=true`) |
 
 ### Login and session
 
@@ -556,6 +557,7 @@ A compact **login panel** appears below the page title (no registration flow).
 - `POST /api/v1/league/play-all`
 - `POST /api/v1/league/reset`
 - `PUT /api/v1/teams/{id}` (team **Save** in the modal)
+- `POST /api/v1/llm/ask` (**Ask LLM** button)
 
 **Error messages (API-driven):**
 
@@ -599,11 +601,31 @@ After a successful reset, the UI shows **Week 0 of 6**, “No matches played yet
 - **Save** sends `PUT /api/v1/teams/{id}` with `{ "attack_power": N, "defense_power": N }` only, then refreshes the team detail and league state.
 - Backend validation errors (invalid range, unsupported fields) are shown in the modal.
 
+### Ask LLM panel
+
+Below the three league panels, **Ask LLM** provides:
+
+- A **textarea** for the user question
+- **Ask LLM** button — `POST /api/v1/llm/ask` with `{ "message": "..." }` and `Authorization: Bearer <token>` when a token is stored
+- **Loading** state while the request is in flight (button and textarea disabled)
+- **Answer** area with the model response text
+- **Metadata** line when returned: provider, model, `current_week`, and whether championship predictions were included in context
+
+The UI never references or displays a Gemini API key (the key stays on the server).
+
+| Status | Message in the Ask LLM panel |
+|--------|----------------------------|
+| **401** | *Please login to ask the LLM.* |
+| **403** | *You do not have permission to use this feature.* |
+| **503** / **502** / **504** / other | Backend `error` message (e.g. *LLM feature is disabled* when `LLM_ENABLED=false`) |
+
+Log in first, then set `LLM_ENABLED=true` and `LLM_API_KEY` in `.env` (see [LLM feature](#llm-feature-ask-llm)) to receive real answers.
+
 Static assets live in `web/static/` (`index.html`, `styles.css`, `app.js`). See [docs/ui-roadmap.md](docs/ui-roadmap.md) for UI design notes and acceptance criteria.
 
 ## LLM feature (Ask LLM)
 
-**Ask LLM** uses the **Gemini API** inside the existing Go backend (no separate container). Design: [docs/llm-roadmap.md](docs/llm-roadmap.md). **Backend API is live** (`POST /api/v1/llm/ask`); the static UI panel is not wired yet.
+**Ask LLM** uses the **Gemini API** inside the existing Go backend (no separate container). Design: [docs/llm-roadmap.md](docs/llm-roadmap.md). **Backend API and static UI panel** are available (`POST /api/v1/llm/ask` + **Ask LLM** section on the home page).
 
 | Topic | Behavior |
 |-------|----------|

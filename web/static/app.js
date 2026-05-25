@@ -12,6 +12,7 @@
     reset: "/api/v1/league/reset",
     playNextWeek: "/api/v1/league/play-next-week",
     playAll: "/api/v1/league/play-all",
+    llmAsk: "/api/v1/llm/ask",
   };
 
   const els = {
@@ -37,9 +38,17 @@
     teamModalTitle: document.getElementById("team-modal-title"),
     teamModalBody: document.getElementById("team-modal-body"),
     teamModalClose: document.getElementById("team-modal-close"),
+    llmQuestion: document.getElementById("llm-question"),
+    btnLlmAsk: document.getElementById("btn-llm-ask"),
+    llmLoading: document.getElementById("llm-loading"),
+    llmError: document.getElementById("llm-error"),
+    llmAnswer: document.getElementById("llm-answer"),
+    llmAnswerText: document.getElementById("llm-answer-text"),
+    llmMeta: document.getElementById("llm-meta"),
   };
 
   let loading = false;
+  let llmLoading = false;
   let teamDetailLoading = false;
   let currentTeamId = null;
   let currentUser = null;
@@ -48,6 +57,13 @@
 
   const MSG_LOGIN_REQUIRED = "Please login to perform this action.";
   const MSG_FORBIDDEN = "You do not have permission for this action.";
+  const MSG_LLM_LOGIN_REQUIRED = "Please login to ask the LLM.";
+  const MSG_LLM_FORBIDDEN = "You do not have permission to use this feature.";
+  const MSG_LLM_FAILED = "LLM request failed";
+  const LLM_BTN_LABEL = "Ask LLM";
+  const LLM_BTN_LOADING_LABEL = "Asking...";
+
+  let llmAskBound = false;
 
   function getToken() {
     return localStorage.getItem(STORAGE_TOKEN_KEY) || "";
@@ -156,7 +172,12 @@
     els.authLoginError.textContent = message;
   }
 
-  function apiErrorMessage(status, detail) {
+  function apiErrorMessage(status, detail, context) {
+    if (context === "llm") {
+      if (status === 401) return MSG_LLM_LOGIN_REQUIRED;
+      if (status === 403) return MSG_LLM_FORBIDDEN;
+      return detail;
+    }
     if (status === 401) return MSG_LOGIN_REQUIRED;
     if (status === 403) return MSG_FORBIDDEN;
     return detail;
@@ -165,7 +186,7 @@
   function buildFetchHeaders(options) {
     const headers = Object.assign({}, (options && options.headers) || {});
     if (options && options.auth) {
-      const token = isLoggedIn() ? getToken() : "";
+      const token = getToken();
       if (token) {
         headers.Authorization = "Bearer " + token;
       }
@@ -173,11 +194,190 @@
     return headers;
   }
 
+  /** Parse JSON from a fetch Response (body may only be read once). */
+  async function readResponseJSON(res) {
+    const text = await res.text();
+    if (!text) {
+      return null;
+    }
+    return JSON.parse(text);
+  }
+
   function setLoading(isLoading) {
     loading = isLoading;
     els.btnNextWeek.disabled = isLoading;
     els.btnPlayAll.disabled = isLoading;
     els.btnReset.disabled = isLoading;
+  }
+
+  function getLLMNodes() {
+    return {
+      question: document.getElementById("llm-question"),
+      btn: document.getElementById("btn-llm-ask"),
+      loading: document.getElementById("llm-loading"),
+      error: document.getElementById("llm-error"),
+      answer: document.getElementById("llm-answer"),
+      answerText: document.getElementById("llm-answer-text"),
+      meta: document.getElementById("llm-meta"),
+    };
+  }
+
+  function llmHTTPErrorMessage(status, detail) {
+    if (status === 401) return MSG_LLM_LOGIN_REQUIRED;
+    if (status === 403) return MSG_LLM_FORBIDDEN;
+    if (status === 400 || status === 503) {
+      return detail || MSG_LLM_FAILED;
+    }
+    return MSG_LLM_FAILED;
+  }
+
+  async function fetchLLMAsk(message) {
+    const headers = { "Content-Type": "application/json" };
+    const token = getToken();
+    if (token) {
+      headers.Authorization = "Bearer " + token;
+    }
+
+    const res = await fetch(API.llmAsk, {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify({ message: message }),
+    });
+
+    let body = null;
+    try {
+      body = await readResponseJSON(res);
+    } catch (_) {
+      /* ignore invalid JSON */
+    }
+
+    if (!res.ok) {
+      const detail =
+        body && body.error ? body.error : res.statusText || MSG_LLM_FAILED;
+      throw new Error(llmHTTPErrorMessage(res.status, detail));
+    }
+
+    return body;
+  }
+
+  function setLLMLoading(isLoading) {
+    llmLoading = isLoading;
+    const nodes = getLLMNodes();
+    if (nodes.btn) {
+      nodes.btn.disabled = isLoading;
+      nodes.btn.textContent = isLoading ? LLM_BTN_LOADING_LABEL : LLM_BTN_LABEL;
+    }
+    if (nodes.question) {
+      nodes.question.disabled = isLoading;
+    }
+    if (nodes.loading) {
+      nodes.loading.hidden = !isLoading;
+    }
+  }
+
+  function clearLLMResult() {
+    const nodes = getLLMNodes();
+    if (nodes.error) {
+      nodes.error.hidden = true;
+      nodes.error.textContent = "";
+    }
+    if (nodes.answer) {
+      nodes.answer.hidden = true;
+    }
+    if (nodes.answerText) {
+      nodes.answerText.textContent = "";
+    }
+    if (nodes.meta) {
+      nodes.meta.textContent = "";
+    }
+  }
+
+  function showLLMError(message) {
+    const nodes = getLLMNodes();
+    if (nodes.answer) {
+      nodes.answer.hidden = true;
+    }
+    if (nodes.error) {
+      nodes.error.hidden = false;
+      nodes.error.textContent = message || MSG_LLM_FAILED;
+    }
+  }
+
+  function renderLLMAnswer(data) {
+    const nodes = getLLMNodes();
+    if (nodes.error) {
+      nodes.error.hidden = true;
+    }
+    if (nodes.answer) {
+      nodes.answer.hidden = false;
+    }
+    if (nodes.answerText) {
+      nodes.answerText.textContent = data.answer || "";
+    }
+
+    const metaParts = [];
+    if (data.provider) {
+      metaParts.push("Provider: " + data.provider);
+    }
+    if (data.model) {
+      metaParts.push("Model: " + data.model);
+    }
+    if (data.current_week != null) {
+      metaParts.push("Current week: " + data.current_week);
+    }
+    if (data.used_predictions === true) {
+      metaParts.push("Championship predictions included in context");
+    }
+    if (nodes.meta) {
+      nodes.meta.textContent = metaParts.join(" · ");
+    }
+  }
+
+  async function askLLM() {
+    if (llmLoading) {
+      return;
+    }
+
+    const nodes = getLLMNodes();
+    if (!nodes.question || !nodes.btn) {
+      console.warn("[Ask LLM] Panel elements missing; cannot send request.");
+      return;
+    }
+
+    const message = nodes.question.value.trim();
+    if (!message) {
+      showLLMError("Please enter a question.");
+      return;
+    }
+
+    clearLLMResult();
+    setLLMLoading(true);
+    console.debug("[Ask LLM] POST", API.llmAsk);
+
+    try {
+      const data = await fetchLLMAsk(message);
+      renderLLMAnswer(data);
+    } catch (err) {
+      showLLMError(err && err.message ? err.message : MSG_LLM_FAILED);
+    } finally {
+      setLLMLoading(false);
+    }
+  }
+
+  function bindAskLLMButton() {
+    if (llmAskBound) {
+      return;
+    }
+    const btn = document.getElementById("btn-llm-ask");
+    if (!btn) {
+      console.warn("[Ask LLM] Button #btn-llm-ask not found.");
+      return;
+    }
+    btn.addEventListener("click", function (event) {
+      event.preventDefault();
+      void askLLM();
+    });
+    llmAskBound = true;
   }
 
   function showStatus(message, isError) {
@@ -204,18 +404,29 @@
     }
 
     const res = await fetch(url, fetchOptions);
-    if (!res.ok) {
-      let detail = res.statusText;
-      try {
-        const body = await res.json();
-        if (body.error) detail = body.error;
-      } catch (_) {
-        /* ignore */
-      }
-      throw new Error(apiErrorMessage(res.status, detail));
+    if (res.status === 204) {
+      return null;
     }
-    if (res.status === 204) return null;
-    return res.json();
+
+    let body = null;
+    try {
+      body = await readResponseJSON(res);
+    } catch (_) {
+      if (!res.ok) {
+        throw new Error(
+          apiErrorMessage(res.status, res.statusText, options.context)
+        );
+      }
+      return null;
+    }
+
+    if (!res.ok) {
+      const detail =
+        body && body.error ? body.error : res.statusText;
+      throw new Error(apiErrorMessage(res.status, detail, options.context));
+    }
+
+    return body;
   }
 
   function escapeHTML(text) {
@@ -822,43 +1033,56 @@
     }
   }
 
-  els.authLoginForm.addEventListener("submit", function (event) {
-    event.preventDefault();
-    login(els.authEmail.value.trim(), els.authPassword.value);
-  });
-
-  els.authLogout.addEventListener("click", logout);
-
-  els.btnNextWeek.addEventListener("click", playNextWeek);
-  els.btnPlayAll.addEventListener("click", playAll);
-  els.btnReset.addEventListener("click", resetLeague);
-
-  els.tableContainer.addEventListener("click", function (event) {
-    const row = event.target.closest("[data-team-id]");
-    if (!row || teamDetailLoading) return;
-    loadTeamDetail(row.getAttribute("data-team-id"));
-  });
-
-  els.tableContainer.addEventListener("keydown", function (event) {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    const row = event.target.closest("[data-team-id]");
-    if (!row || teamDetailLoading) return;
-    event.preventDefault();
-    loadTeamDetail(row.getAttribute("data-team-id"));
-  });
-
-  els.teamModalClose.addEventListener("click", closeTeamModal);
-  els.teamModal.addEventListener("click", function (event) {
-    if (event.target.closest("[data-team-modal-close]")) {
-      closeTeamModal();
+  function bindEventListeners() {
+    if (els.authLoginForm) {
+      els.authLoginForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        login(els.authEmail.value.trim(), els.authPassword.value);
+      });
     }
-  });
-
-  document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && !els.teamModal.hidden) {
-      closeTeamModal();
+    if (els.authLogout) {
+      els.authLogout.addEventListener("click", logout);
     }
-  });
+    if (els.btnNextWeek) {
+      els.btnNextWeek.addEventListener("click", playNextWeek);
+    }
+    if (els.btnPlayAll) {
+      els.btnPlayAll.addEventListener("click", playAll);
+    }
+    if (els.btnReset) {
+      els.btnReset.addEventListener("click", resetLeague);
+    }
+    bindAskLLMButton();
+    if (els.tableContainer) {
+      els.tableContainer.addEventListener("click", function (event) {
+        const row = event.target.closest("[data-team-id]");
+        if (!row || teamDetailLoading) return;
+        loadTeamDetail(row.getAttribute("data-team-id"));
+      });
+      els.tableContainer.addEventListener("keydown", function (event) {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        const row = event.target.closest("[data-team-id]");
+        if (!row || teamDetailLoading) return;
+        event.preventDefault();
+        loadTeamDetail(row.getAttribute("data-team-id"));
+      });
+    }
+    if (els.teamModalClose) {
+      els.teamModalClose.addEventListener("click", closeTeamModal);
+    }
+    if (els.teamModal) {
+      els.teamModal.addEventListener("click", function (event) {
+        if (event.target.closest("[data-team-modal-close]")) {
+          closeTeamModal();
+        }
+      });
+    }
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && els.teamModal && !els.teamModal.hidden) {
+        closeTeamModal();
+      }
+    });
+  }
 
   async function init() {
     ensureLoggedOutIfNoToken();
@@ -866,5 +1090,14 @@
     await loadState();
   }
 
-  init();
+  function startApp() {
+    bindEventListeners();
+    void init();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startApp);
+  } else {
+    startApp();
+  }
 })();

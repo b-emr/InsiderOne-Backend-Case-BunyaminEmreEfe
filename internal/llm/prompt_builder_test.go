@@ -5,6 +5,10 @@ import (
 	"testing"
 )
 
+func intPtr(v int) *int {
+	return &v
+}
+
 func sampleLeagueContext() LeagueContext {
 	return LeagueContext{
 		CurrentWeek: 4,
@@ -19,6 +23,28 @@ func sampleLeagueContext() LeagueContext {
 		Predictions: []PredictionEntry{
 			{TeamID: 1, TeamName: "Arsenal", Percentage: 60},
 		},
+	}
+}
+
+func earlyLeagueContext() LeagueContext {
+	return LeagueContext{
+		CurrentWeek: 3,
+		Standings: []StandingEntry{
+			{TeamID: 1, TeamName: "Arsenal", Rank: 1, Points: 7, Played: 3, Won: 2, Drawn: 1},
+			{TeamID: 2, TeamName: "Chelsea", Rank: 2, Points: 6, Played: 3, Won: 2, Lost: 1},
+		},
+		Teams: []TeamEntry{
+			{ID: 1, Name: "Arsenal", AttackPower: 80, DefensePower: 73},
+			{ID: 2, Name: "Chelsea", AttackPower: 75, DefensePower: 75},
+		},
+		PlayedMatches: []MatchEntry{
+			{ID: 1, Week: 1, HomeTeamID: 1, AwayTeamID: 2, HomeTeamName: "Arsenal", AwayTeamName: "Chelsea", Status: "played", HomeGoals: intPtr(2), AwayGoals: intPtr(1)},
+		},
+		RemainingFixtures: []MatchEntry{
+			{ID: 2, Week: 4, HomeTeamID: 1, AwayTeamID: 2, HomeTeamName: "Arsenal", AwayTeamName: "Chelsea", Status: "scheduled"},
+		},
+		PredictionsAvailable: false,
+		Predictions:          nil,
 	}
 }
 
@@ -67,12 +93,85 @@ func TestPromptBuilder_IncludesSystemSafetyInstructions(t *testing.T) {
 		"football league analyst",
 		"Answer only using the provided league context",
 		"Do not invent teams",
-		"championship predictions are available after week 4",
+		"Official backend championship probabilities",
 		"If the context does not contain enough data",
 	} {
 		if !strings.Contains(prompt.SystemInstruction, phrase) {
 			t.Fatalf("system instruction missing %q", phrase)
 		}
+	}
+}
+
+func TestPromptBuilder_BeforeWeek4_AllowsAnalyticalChampionshipEstimates(t *testing.T) {
+	b := NewPromptBuilder(500)
+	prompt, err := b.Build(earlyLeagueContext(), "What is Arsenal's championship probability?")
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	sys := prompt.SystemInstruction
+	for _, phrase := range []string{
+		"do not refuse championship probability questions",
+		"analytical LLM estimate",
+		"standings",
+		"attack_power",
+		"defense_power",
+		"remaining_fixtures",
+	} {
+		if !strings.Contains(sys, phrase) {
+			t.Fatalf("system instruction missing %q", phrase)
+		}
+	}
+	if !strings.Contains(prompt.LeagueContextJSON, `"predictions_available":false`) {
+		t.Fatalf("context should mark predictions unavailable: %s", prompt.LeagueContextJSON)
+	}
+	if strings.Contains(prompt.LeagueContextJSON, `"predictions":[`) {
+		t.Fatalf("context should not include predictions array before week 4: %s", prompt.LeagueContextJSON)
+	}
+}
+
+func TestPromptBuilder_BeforeWeek4_DoesNotInstructRefusal(t *testing.T) {
+	b := NewPromptBuilder(500)
+	prompt, err := b.Build(earlyLeagueContext(), "Title odds for Chelsea?")
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	refusalPhrases := []string{
+		"explain that championship predictions are available after week 4",
+		"not available before week 4",
+		"only available after week 4 has been played",
+		"predictions are available after week 4 has been played",
+	}
+	lower := strings.ToLower(prompt.SystemInstruction)
+	for _, phrase := range refusalPhrases {
+		if strings.Contains(lower, strings.ToLower(phrase)) {
+			t.Fatalf("system instruction should not refuse pre-week-4 estimates; found %q", phrase)
+		}
+	}
+}
+
+func TestPromptBuilder_DistinguishesOfficialPredictionsFromEstimates(t *testing.T) {
+	b := NewPromptBuilder(500)
+
+	early, err := b.Build(earlyLeagueContext(), "Who wins the league?")
+	if err != nil {
+		t.Fatalf("Build early: %v", err)
+	}
+	if !strings.Contains(early.SystemInstruction, "LLM analytical estimate") {
+		t.Fatal("early prompt should require LLM estimate labeling")
+	}
+	if !strings.Contains(early.SystemInstruction, "not an official backend prediction") {
+		t.Fatal("early prompt should distinguish from official backend predictions")
+	}
+
+	late, err := b.Build(sampleLeagueContext(), "Who wins the league?")
+	if err != nil {
+		t.Fatalf("Build late: %v", err)
+	}
+	if !strings.Contains(late.SystemInstruction, "predictions array is present") {
+		t.Fatal("late prompt should allow citing official predictions")
+	}
+	if !strings.Contains(late.SystemInstruction, "should not present them as your own estimate") {
+		t.Fatal("late prompt should not relabel official predictions as LLM estimates")
 	}
 }
 
