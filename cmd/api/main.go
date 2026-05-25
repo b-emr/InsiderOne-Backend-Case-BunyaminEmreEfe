@@ -14,6 +14,7 @@ import (
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/http/handler"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/http/ops"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/llmprovider"
+	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/llmwiring"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/repository/postgres"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/service"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/simulation"
@@ -54,9 +55,11 @@ func main() {
 	if err != nil {
 		log.Fatalf("llm: %v", err)
 	}
-	_ = llmClient // wired for upcoming POST /api/v1/llm/ask handler
 
-	h := handler.NewHandlers(authSvc, leagueSvc, matchSvc, predictionSvc, leagueUISvc, teamSvc)
+	llmContextBuilder := llmwiring.NewLeagueContextBuilderFromServices(leagueSvc, matchSvc, predictionSvc, teamRepo)
+	llmSvc := service.NewLLMService(cfg.LLM, llmClient, llmContextBuilder)
+
+	h := handler.NewHandlers(authSvc, leagueSvc, matchSvc, predictionSvc, leagueUISvc, teamSvc, llmSvc)
 	router := httpapi.NewRouter(h, httpapi.RouterOptions{
 		Auth: authSvc,
 		Ops: ops.Handlers{

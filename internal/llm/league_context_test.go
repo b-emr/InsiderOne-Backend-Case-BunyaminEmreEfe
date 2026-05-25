@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/domain"
-	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/service"
 )
 
 type stubLeagueContextSource struct {
@@ -186,7 +185,7 @@ func TestLeagueContextBuilder_PredictionsUnavailableErrorIgnored(t *testing.T) {
 	builder := NewLeagueContextBuilder(&stubLeagueContextSource{
 		state:          domain.LeagueState{CurrentWeek: 4},
 		teams:          testTeamsForContext(),
-		predictionsErr: service.ErrPredictionsNotAvailable,
+		predictionsErr: domain.ErrPredictionsNotAvailable,
 	})
 
 	ctx, err := builder.Build(context.Background())

@@ -21,7 +21,7 @@ func TestPredictionService_BeforeWeek4(t *testing.T) {
 	)
 
 	_, err := svc.Championship(context.Background())
-	if !errors.Is(err, ErrPredictionsNotAvailable) {
+	if !errors.Is(err, domain.ErrPredictionsNotAvailable) {
 		t.Fatalf("expected ErrPredictionsNotAvailable, got %v", err)
 	}
 }

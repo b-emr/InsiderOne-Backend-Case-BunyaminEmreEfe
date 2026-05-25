@@ -164,7 +164,7 @@ func buildAuthzHandlers(t *testing.T, deps authzTestDeps) (handler.Handlers, ser
 	league := &authzLeagueStub{}
 	teamSvc := &authzTeamStub{}
 
-	return handler.NewHandlers(authSvc, league, &authzMatchStub{}, nil, nil, teamSvc), authSvc
+	return handler.NewHandlers(authSvc, league, &authzMatchStub{}, nil, nil, teamSvc, nil), authSvc
 }
 
 func loginToken(t *testing.T, router http.Handler, email, password string) string {

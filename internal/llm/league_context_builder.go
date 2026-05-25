@@ -6,8 +6,6 @@ import (
 	"fmt"
 
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/domain"
-	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/repository"
-	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/service"
 )
 
 // LeagueContextSource loads league data through existing services and repositories.
@@ -28,21 +26,6 @@ type LeagueContextBuilder struct {
 // NewLeagueContextBuilder constructs a builder with injected data sources.
 func NewLeagueContextBuilder(source LeagueContextSource) *LeagueContextBuilder {
 	return &LeagueContextBuilder{source: source}
-}
-
-// NewLeagueContextBuilderFromServices wires the builder from application services.
-func NewLeagueContextBuilderFromServices(
-	league service.LeagueService,
-	matches service.MatchService,
-	prediction service.PredictionService,
-	teams repository.TeamRepository,
-) *LeagueContextBuilder {
-	return NewLeagueContextBuilder(serviceLeagueContextSource{
-		league:     league,
-		matches:    matches,
-		prediction: prediction,
-		teams:      teams,
-	})
 }
 
 // Build loads league data and returns JSON-serializable context (no auth fields).
@@ -104,7 +87,7 @@ func (b *LeagueContextBuilder) Build(ctx context.Context) (LeagueContext, error)
 
 	predictions, err := b.source.ChampionshipPredictions(ctx)
 	if err != nil {
-		if errors.Is(err, service.ErrPredictionsNotAvailable) {
+		if errors.Is(err, domain.ErrPredictionsNotAvailable) {
 			return ctxOut, nil
 		}
 		return LeagueContext{}, fmt.Errorf("predictions: %w", err)
@@ -157,35 +140,4 @@ func predictionEntries(preds []domain.ChampionshipPrediction) []PredictionEntry 
 		out[i] = predictionEntryFromDomain(p)
 	}
 	return out
-}
-
-type serviceLeagueContextSource struct {
-	league     service.LeagueService
-	matches    service.MatchService
-	prediction service.PredictionService
-	teams      repository.TeamRepository
-}
-
-func (s serviceLeagueContextSource) LeagueState(ctx context.Context) (domain.LeagueState, error) {
-	return s.league.State(ctx)
-}
-
-func (s serviceLeagueContextSource) Standings(ctx context.Context) ([]domain.Standing, error) {
-	return s.league.Table(ctx)
-}
-
-func (s serviceLeagueContextSource) Teams(ctx context.Context) ([]domain.Team, error) {
-	return s.teams.List(ctx)
-}
-
-func (s serviceLeagueContextSource) Matches(ctx context.Context) ([]domain.Match, error) {
-	return s.matches.List(ctx)
-}
-
-func (s serviceLeagueContextSource) MatchesByWeek(ctx context.Context, week int) ([]domain.Match, error) {
-	return s.matches.ListByWeek(ctx, week)
-}
-
-func (s serviceLeagueContextSource) ChampionshipPredictions(ctx context.Context) ([]domain.ChampionshipPrediction, error) {
-	return s.prediction.Championship(ctx)
 }

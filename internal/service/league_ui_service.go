@@ -91,7 +91,7 @@ func (c *LeagueUIComposer) AggregateState(ctx context.Context) (LeagueAggregateS
 
 	predictions, err := c.prediction.Championship(ctx)
 	if err != nil {
-		if errors.Is(err, ErrPredictionsNotAvailable) {
+		if errors.Is(err, domain.ErrPredictionsNotAvailable) {
 			return agg, nil
 		}
 		return LeagueAggregateState{}, fmt.Errorf("predictions: %w", err)

@@ -36,4 +36,8 @@ func RegisterRoutes(r chi.Router, h handler.Handlers, auth service.AuthService) 
 
 	r.Get("/teams/{id}", h.Team.GetByID)
 	r.With(middleware.Authenticate(auth)).Put("/teams/{id}", h.Team.Update)
+
+	r.Route("/llm", func(r chi.Router) {
+		r.With(middleware.Authenticate(auth)).Post("/ask", h.LLM.Ask)
+	})
 }

@@ -9,6 +9,7 @@ type Handlers struct {
 	Match      MatchHandler
 	Prediction PredictionHandler
 	Team       TeamHandler
+	LLM        LLMHandler
 }
 
 // NewHandlers builds handlers from service interfaces.
@@ -19,6 +20,7 @@ func NewHandlers(
 	predictionSvc service.PredictionService,
 	leagueUISvc service.LeagueUIService,
 	teamSvc service.TeamService,
+	llmSvc service.LLMService,
 ) Handlers {
 	return Handlers{
 		Auth: AuthHandler{auth: authSvc},
@@ -29,5 +31,6 @@ func NewHandlers(
 			prediction: predictionSvc,
 		},
 		Team: TeamHandler{team: teamSvc},
+		LLM:  LLMHandler{llm: llmSvc},
 	}
 }

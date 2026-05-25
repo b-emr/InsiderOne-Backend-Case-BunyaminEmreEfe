@@ -1935,3 +1935,35 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Next: `LLMService` + `POST /api/v1/llm/ask` handler; then static UI Ask LLM panel.
+
+---
+
+## Prompt 64 — Authenticated POST /api/v1/llm/ask
+
+**User prompt:**
+> Add authenticated LLM Ask endpoint: POST /api/v1/llm/ask, JWT middleware, any authenticated user, body `{"message":"..."}`, validate message, 503 when disabled, 502/504 provider errors, thin handler, LLMService flow, response with answer/provider/model/current_week/used_predictions, no prompt or secrets in response, tests (401/400/503/success), README + prompt-log, no UI.
+
+**Cursor output summary:**
+- Added `LLMService` / `LLMServiceImpl` — validate → `LeagueContextBuilder` → `PromptBuilder` → `llm.Client.Complete` → metadata.
+- Added thin `LLMHandler` and route `POST /api/v1/llm/ask` behind `middleware.Authenticate` (no role restriction).
+- HTTP mapping: **401** unauthenticated · **400** empty/too-long message · **503** disabled · **502** provider failure · **504** timeout.
+- Response DTO: `answer`, `provider`, `model`, `current_week`, `used_predictions` (no internal prompt or API key).
+- Moved `NewLeagueContextBuilderFromServices` to `internal/llmwiring` and `ErrPredictionsNotAvailable` to `domain` to avoid import cycles.
+- Tests: `internal/http/v1/llm_test.go`, `internal/service/llm_service_test.go`.
+- README: endpoint table, auth rules, curl examples.
+
+**Files changed:**
+- `internal/service/llm.go`, `llm_service.go`, `llm_service_test.go`, `errors.go`
+- `internal/http/handler/llm.go`, `handler.go`
+- `internal/http/response/llm.go`
+- `internal/http/v1/routes.go`, `llm_test.go`, `authz_test.go`
+- `internal/domain/prediction.go`
+- `internal/llm/league_context_builder.go`, `league_context_test.go`
+- `internal/llmwiring/context_builder.go`
+- `internal/service/prediction_service.go`, `league_ui_service.go`, `prediction_service_test.go`
+- `cmd/api/main.go`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Static UI “Ask LLM” panel and Postman collection entry are still pending.

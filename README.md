@@ -601,18 +601,67 @@ After a successful reset, the UI shows **Week 0 of 6**, “No matches played yet
 
 Static assets live in `web/static/` (`index.html`, `styles.css`, `app.js`). See [docs/ui-roadmap.md](docs/ui-roadmap.md) for UI design notes and acceptance criteria.
 
-## LLM feature (in progress)
+## LLM feature (Ask LLM)
 
-**Ask LLM** uses the **Gemini API** inside the existing Go backend (no separate container). Design: [docs/llm-roadmap.md](docs/llm-roadmap.md). **Implemented so far:** config, `LeagueContextBuilder`, `PromptBuilder`, and the **Gemini** HTTP adapter (`internal/llm/gemini`). `POST /api/v1/llm/ask` and the static UI panel are not wired yet.
+**Ask LLM** uses the **Gemini API** inside the existing Go backend (no separate container). Design: [docs/llm-roadmap.md](docs/llm-roadmap.md). **Backend API is live** (`POST /api/v1/llm/ask`); the static UI panel is not wired yet.
 
 | Topic | Behavior |
 |-------|----------|
-| **API (planned)** | `POST /api/v1/llm/ask` — JWT required |
+| **API** | `POST /api/v1/llm/ask` — JWT required (`super_admin` and `team_admin`) |
+| **Service** | `LLMService` — validate → league context → prompt → Gemini → response metadata |
 | **Client** | `internal/llm` — `Client`, `Request` (`BuiltPrompt`), `Response`; `llmprovider.NewClient(cfg.LLM)` wires Gemini |
 | **Gemini provider** | `LLM_PROVIDER=gemini` → `generativelanguage.googleapis.com/v1beta/models/{LLM_MODEL}:generateContent` with `x-goog-api-key` header (key never in URL or logs) |
-| **Prompt** | `PromptBuilder` → `BuiltPrompt`: `systemInstruction` + user block (`LeagueContextJSON` + question) |
-| **Errors** | Sentinel errors: `ErrDisabled`, `ErrMissingAPIKey`, `ErrProviderHTTP`, `ErrMalformedResponse`, `ErrTimeout`, `ErrEmptyAnswer` — no API key in error text |
+| **Prompt** | `PromptBuilder` → `BuiltPrompt`: `systemInstruction` + user block (`LeagueContextJSON` + question) — **not** returned in the API response |
+| **HTTP errors** | **401** unauthenticated · **400** invalid/empty/too-long message · **503** `LLM_ENABLED=false` · **502** provider failure · **504** provider timeout |
 | **Safety** | `LLM_API_KEY` backend-only, never logged; `LLM_ENABLED=false` by default |
+
+### Ask LLM (`POST /api/v1/llm/ask`)
+
+Requires `Authorization: Bearer <access_token>` (any authenticated user).
+
+**Request:**
+
+```http
+POST /api/v1/llm/ask
+Authorization: Bearer <access_token>
+Content-Type: application/json
+
+{"message": "Who is top of the table and why?"}
+```
+
+| Field | Rules |
+|-------|--------|
+| `message` | Required, trimmed, max length `LLM_MAX_PROMPT_CHARS` (default 1000) |
+
+**Success (200):**
+
+```json
+{
+  "answer": "Arsenal lead on points with ...",
+  "provider": "gemini",
+  "model": "gemini-2.5-flash",
+  "current_week": 3,
+  "used_predictions": false
+}
+```
+
+**Examples (curl):**
+
+```bash
+# 1) Login
+TOKEN=$(curl -s -X POST http://localhost:8080/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"superadmin@league.local","password":"user1234"}' \
+  | jq -r .access_token)
+
+# 2) Ask (requires LLM_ENABLED=true and LLM_API_KEY in .env)
+curl -s -X POST http://localhost:8080/api/v1/llm/ask \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"Summarize the current league standings."}'
+```
+
+When `LLM_ENABLED=false` (default), the endpoint returns **503** with `{"error":"LLM feature is disabled"}`.
 
 ## API endpoints (v1)
 
@@ -639,6 +688,7 @@ Base URL: `http://localhost:8080`
 | GET | `/api/v1/predictions` | — | Championship probabilities (after week 4 complete) |
 | GET | `/api/v1/teams/{id}` | — | Team profile, current standing, and all fixtures for that team |
 | PUT | `/api/v1/teams/{id}` | Bearer | Update `attack_power` and `defense_power` (see authorization below) |
+| POST | `/api/v1/llm/ask` | Bearer | Ask a natural-language question about the league (requires `LLM_ENABLED=true`) |
 
 ### Authentication and authorization
 
@@ -665,6 +715,7 @@ Obtain a token with `POST /api/v1/auth/login`. Tokens are signed with `JWT_SECRE
 | `POST /api/v1/league/play-next-week` | `super_admin` only |
 | `POST /api/v1/league/play-all` | `super_admin` only |
 | `PUT /api/v1/teams/{id}` | `super_admin` — any team; `team_admin` — only their own `team_id`; others → **403** |
+| `POST /api/v1/llm/ask` | Any authenticated user (`super_admin` or `team_admin`) |
 
 The static UI may show action buttons to everyone; the API still returns **401** or **403** when the caller is not allowed. Clients should surface those errors to the user.
 
