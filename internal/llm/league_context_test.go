@@ -11,12 +11,12 @@ import (
 )
 
 type stubLeagueContextSource struct {
-	state         domain.LeagueState
-	standings     []domain.Standing
-	teams         []domain.Team
-	matches       []domain.Match
-	matchesByWeek map[int][]domain.Match
-	predictions   []domain.ChampionshipPrediction
+	state          domain.LeagueState
+	standings      []domain.Standing
+	teams          []domain.Team
+	matches        []domain.Match
+	matchesByWeek  map[int][]domain.Match
+	predictions    []domain.ChampionshipPrediction
 	predictionsErr error
 }
 

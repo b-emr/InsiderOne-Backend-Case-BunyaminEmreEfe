@@ -1908,3 +1908,30 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Gemini adapter should send `SystemInstruction` as system role and `UserPromptBlock()` as user content.
+
+---
+
+## Prompt 63 — Gemini LLM client
+
+**User prompt:**
+> Implement Gemini LLM client: generateContent REST API, config model/key/timeout, PromptBuilder → llm.Response, error handling (missing key, non-2xx, malformed JSON, timeout, empty answer), httptest tests, provider-agnostic Client interface, no new Docker service, README + prompt-log, no UI.
+
+**Cursor output summary:**
+- Added `internal/llm/gemini.Client` calling `generativelanguage.googleapis.com/v1beta/models/{LLM_MODEL}:generateContent` with `x-goog-api-key` header (never in URL/logs).
+- Maps `BuiltPrompt` → `systemInstruction` + user `contents`; parses `candidates[].content.parts[].text` into `llm.Response`.
+- Sentinel errors: `ErrMissingAPIKey`, `ErrProviderHTTP`, `ErrMalformedResponse`, `ErrTimeout`, `ErrEmptyAnswer`.
+- `llmprovider.NewClient` wires `gemini` when enabled (avoids import cycle with `internal/llm`).
+- `Request` now carries `BuiltPrompt` instead of a raw prompt string.
+- Table-driven httptest coverage: success, non-2xx, malformed JSON, timeout, empty answer, missing API key.
+- README LLM section updated with Gemini provider notes; `cmd/api` uses `llmprovider.NewClient`.
+
+**Files changed:**
+- `internal/llm/types.go`, `errors.go`, `factory.go`, `disabled_test.go`
+- `internal/llm/gemini/client.go`, `client_test.go`
+- `internal/llmprovider/factory.go`, `factory_test.go`
+- `cmd/api/main.go`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Next: `LLMService` + `POST /api/v1/llm/ask` handler; then static UI Ask LLM panel.

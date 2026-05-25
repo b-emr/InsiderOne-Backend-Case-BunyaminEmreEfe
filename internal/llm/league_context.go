@@ -8,15 +8,15 @@ import (
 
 // LeagueContext is structured league data sent to the LLM (no auth or secrets).
 type LeagueContext struct {
-	CurrentWeek            int                `json:"current_week"`
-	IsFinished             bool               `json:"is_finished"`
-	Standings              []StandingEntry    `json:"standings"`
-	Teams                  []TeamEntry        `json:"teams"`
-	CurrentWeekMatches     []MatchEntry       `json:"current_week_matches"`
-	PlayedMatches          []MatchEntry       `json:"played_matches"`
-	RemainingFixtures      []MatchEntry       `json:"remaining_fixtures"`
-	PredictionsAvailable   bool               `json:"predictions_available"`
-	Predictions            []PredictionEntry  `json:"predictions,omitempty"`
+	CurrentWeek          int               `json:"current_week"`
+	IsFinished           bool              `json:"is_finished"`
+	Standings            []StandingEntry   `json:"standings"`
+	Teams                []TeamEntry       `json:"teams"`
+	CurrentWeekMatches   []MatchEntry      `json:"current_week_matches"`
+	PlayedMatches        []MatchEntry      `json:"played_matches"`
+	RemainingFixtures    []MatchEntry      `json:"remaining_fixtures"`
+	PredictionsAvailable bool              `json:"predictions_available"`
+	Predictions          []PredictionEntry `json:"predictions,omitempty"`
 }
 
 // TeamEntry is a team profile for LLM context.

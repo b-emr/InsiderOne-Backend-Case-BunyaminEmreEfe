@@ -11,9 +11,9 @@ import (
 
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/config"
 	httpapi "github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/http"
-	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/llm"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/http/handler"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/http/ops"
+	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/llmprovider"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/repository/postgres"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/service"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/simulation"
@@ -50,7 +50,7 @@ func main() {
 	teamSvc := service.NewTeamService(teamRepo, leagueSvc, matchSvc)
 	authSvc := service.NewAuthService(userRepo, cfg.JWTSecret, cfg.JWTExpiresInMinutes)
 
-	llmClient, err := llm.NewClient(cfg.LLM)
+	llmClient, err := llmprovider.NewClient(cfg.LLM)
 	if err != nil {
 		log.Fatalf("llm: %v", err)
 	}

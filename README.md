@@ -603,12 +603,15 @@ Static assets live in `web/static/` (`index.html`, `styles.css`, `app.js`). See 
 
 ## LLM feature (in progress)
 
-**Ask LLM** uses the **Gemini API** inside the existing Go backend (no separate container). Design: [docs/llm-roadmap.md](docs/llm-roadmap.md). **Implemented so far:** config + provider-agnostic `internal/llm.Client` (`DisabledClient` when off). HTTP endpoint and UI are not wired yet.
+**Ask LLM** uses the **Gemini API** inside the existing Go backend (no separate container). Design: [docs/llm-roadmap.md](docs/llm-roadmap.md). **Implemented so far:** config, `LeagueContextBuilder`, `PromptBuilder`, and the **Gemini** HTTP adapter (`internal/llm/gemini`). `POST /api/v1/llm/ask` and the static UI panel are not wired yet.
 
 | Topic | Behavior |
 |-------|----------|
 | **API (planned)** | `POST /api/v1/llm/ask` — JWT required |
-| **Client** | `internal/llm` — `Client`, `Request`, `Response`; `NewClient(cfg.LLM)` |
+| **Client** | `internal/llm` — `Client`, `Request` (`BuiltPrompt`), `Response`; `llmprovider.NewClient(cfg.LLM)` wires Gemini |
+| **Gemini provider** | `LLM_PROVIDER=gemini` → `generativelanguage.googleapis.com/v1beta/models/{LLM_MODEL}:generateContent` with `x-goog-api-key` header (key never in URL or logs) |
+| **Prompt** | `PromptBuilder` → `BuiltPrompt`: `systemInstruction` + user block (`LeagueContextJSON` + question) |
+| **Errors** | Sentinel errors: `ErrDisabled`, `ErrMissingAPIKey`, `ErrProviderHTTP`, `ErrMalformedResponse`, `ErrTimeout`, `ErrEmptyAnswer` — no API key in error text |
 | **Safety** | `LLM_API_KEY` backend-only, never logged; `LLM_ENABLED=false` by default |
 
 ## API endpoints (v1)
@@ -862,10 +865,10 @@ Startup loads env vars in [`internal/config`](internal/config/config.go). Missin
 | `VERSION` / `COMMIT` / `BUILD_TIME` | No | `dev` / `unknown` / `unknown` | `GET /version` metadata |
 | `LLM_ENABLED` | No | `false` | Master switch for Ask LLM |
 | `LLM_PROVIDER` | No | `gemini` | Provider id (only `gemini` reserved for now) |
-| `LLM_MODEL` | No | `gemini-2.5-flash` | Model name passed to provider (future) |
-| `LLM_API_KEY` | Yes when `LLM_ENABLED=true` | (empty) | Gemini API key — **never** commit or log |
-| `LLM_TIMEOUT_SECONDS` | No | `20` | Outbound LLM HTTP timeout (future provider call) |
-| `LLM_MAX_PROMPT_CHARS` | No | `1000` | Max user prompt length (future handler) |
+| `LLM_MODEL` | No | `gemini-2.5-flash` | Gemini model id in the generateContent URL path |
+| `LLM_API_KEY` | Yes when `LLM_ENABLED=true` | (empty) | Gemini API key (`x-goog-api-key`) — **never** commit or log |
+| `LLM_TIMEOUT_SECONDS` | No | `20` | Outbound Gemini HTTP client timeout |
+| `LLM_MAX_PROMPT_CHARS` | No | `1000` | Max user message length for `PromptBuilder` |
 
 When `LLM_ENABLED=true` and `LLM_API_KEY` is missing, the process **fails at startup** with a clear error. Startup logs show `llm=disabled` or `llm=enabled provider=...` — never the API key.
 
