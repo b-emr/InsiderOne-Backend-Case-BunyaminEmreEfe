@@ -1524,3 +1524,20 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Evidence reflects May 2026 EC2 lab (`51.20.68.60`, Helm revision 4).
+
+---
+
+## Prompt 47 — Auth roadmap (design only)
+
+**User prompt:**
+> Create docs/auth-roadmap.md before implementation: 5 seeded users (1 super_admin, 4 team_admin), bcrypt, JWT, login/logout UI panel only, buttons stay visible, backend 401/403 with UI error messages, permission rules documented. No code changes yet.
+
+**Cursor output summary:**
+- Added `docs/auth-roadmap.md` covering user model, bcrypt/JWT design, permission matrix, API plan, DB schema sketch, backend/frontend implementation order, and explicit UI rule (no role-based button hiding).
+
+**Files changed:**
+- `docs/auth-roadmap.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Implementation to follow in separate PRs per roadmap phases.

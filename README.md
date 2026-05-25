@@ -753,6 +753,7 @@ make docker-test-smoke
 | [docs/architecture.md](docs/architecture.md) | Layer design and data flows |
 | [docs/sql.md](docs/sql.md) | Schema overview and sample queries |
 | [docs/ui-roadmap.md](docs/ui-roadmap.md) | Static UI goals, panels, and acceptance criteria |
+| [docs/auth-roadmap.md](docs/auth-roadmap.md) | Authentication & authorization design (pre-implementation) |
 | [docs/prompt-log.md](docs/prompt-log.md) | Cursor prompt history for this case |
 | [docs/postman_collection.json](docs/postman_collection.json) | Postman collection for all v1 endpoints |
 | [charts/league-api/](charts/league-api/) | Helm chart for Kubernetes deployment |
