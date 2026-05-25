@@ -17,4 +17,5 @@ type LoginResult struct {
 // AuthService authenticates users and issues access tokens.
 type AuthService interface {
 	Login(ctx context.Context, email, password string) (LoginResult, error)
+	ParseToken(tokenString string) (domain.User, error)
 }

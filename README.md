@@ -517,6 +517,8 @@ Base URL: `http://localhost:8080`
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/health` | Legacy liveness check (plain text `ok`) |
+| POST | `/api/v1/auth/login` | Login with email/password; returns JWT |
+| GET | `/api/v1/auth/me` | Current user (requires `Authorization: Bearer`) |
 | GET | `/ping` | Liveness probe (`pong`) |
 | GET | `/healthz` | Readiness probe (JSON; includes database status when configured) |
 | GET | `/version` | Release metadata |
@@ -606,6 +608,15 @@ export DATABASE_URL="postgres://league:league@localhost:5433/league?sslmode=disa
 
 # Health
 curl "$BASE_URL/health"
+
+# Login (demo password: user1234 — see Demo users section)
+curl -X POST "$BASE_URL/api/v1/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"superadmin@league.local","password":"user1234"}'
+
+# Save token from login response, then:
+export TOKEN="<access_token from login>"
+curl "$BASE_URL/api/v1/auth/me" -H "Authorization: Bearer $TOKEN"
 
 # Reset league (clears scores, week 0, standings at zero)
 curl -X POST "$BASE_URL/api/v1/league/reset"

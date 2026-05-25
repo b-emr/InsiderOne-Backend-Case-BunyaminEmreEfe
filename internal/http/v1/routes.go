@@ -7,6 +7,11 @@ import (
 
 // RegisterRoutes mounts all v1 API endpoints on the router.
 func RegisterRoutes(r chi.Router, h handler.Handlers) {
+	r.Route("/auth", func(r chi.Router) {
+		r.Post("/login", h.Auth.Login)
+		r.Get("/me", h.Auth.Me)
+	})
+
 	r.Route("/league", func(r chi.Router) {
 		r.Post("/reset", h.League.Reset)
 		r.Get("/state", h.League.State)

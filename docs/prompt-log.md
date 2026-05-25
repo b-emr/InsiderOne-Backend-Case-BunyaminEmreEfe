@@ -1608,3 +1608,28 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Wire `NewAuthService` and login handler in a follow-up step; UI login not implemented yet.
+
+---
+
+## Prompt 51 — Authentication HTTP endpoints
+
+**User prompt:**
+> Add POST /api/v1/auth/login and GET /api/v1/auth/me. Thin handlers, DI wiring, 401 on invalid login, Bearer on /me, handler tests, README curl examples. No frontend yet.
+
+**Cursor output summary:**
+- Added `AuthHandler` (Login, Me), `response.LoginResponse` / `LoginUser` DTOs without password hash.
+- Registered `/api/v1/auth` routes; wired `UserRepository` + `AuthService` in `cmd/api/main.go`.
+- Extended `AuthService` interface with `ParseToken`.
+- Handler tests: login success/401/400, me success/401, integration login→me.
+
+**Files changed:**
+- `internal/http/handler/auth.go`, `auth_test.go`, `handler.go`
+- `internal/http/response/auth.go`
+- `internal/http/v1/routes.go`
+- `internal/service/auth.go`
+- `cmd/api/main.go`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Run `make migrate-up` if `users` table is missing before testing login against the DB.

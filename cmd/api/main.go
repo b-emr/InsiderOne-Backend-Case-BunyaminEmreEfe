@@ -35,6 +35,7 @@ func main() {
 	log.Println("database: connected")
 
 	teamRepo := postgres.NewTeamRepository(db)
+	userRepo := postgres.NewUserRepository(db)
 	matchRepo := postgres.NewMatchRepository(db)
 	leagueRepo := postgres.NewLeagueRepository(db)
 
@@ -46,8 +47,9 @@ func main() {
 
 	leagueUISvc := service.NewLeagueUIComposer(leagueSvc, matchSvc, predictionSvc)
 	teamSvc := service.NewTeamService(teamRepo, leagueSvc, matchSvc)
+	authSvc := service.NewAuthService(userRepo, cfg.JWTSecret, cfg.JWTExpiresInMinutes)
 
-	h := handler.NewHandlers(leagueSvc, matchSvc, predictionSvc, leagueUISvc, teamSvc)
+	h := handler.NewHandlers(authSvc, leagueSvc, matchSvc, predictionSvc, leagueUISvc, teamSvc)
 	router := httpapi.NewRouter(h, httpapi.RouterOptions{
 		Ops: ops.Handlers{
 			Build: cfg.BuildInfo(),
