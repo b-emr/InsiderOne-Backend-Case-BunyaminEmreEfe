@@ -65,6 +65,42 @@ func TestPOSTLLMAsk_DisabledReturns503(t *testing.T) {
 	}
 }
 
+func TestPOSTLLMAsk_MessageTooLongReturns400(t *testing.T) {
+	router, token := newLLMTestRouterWithToken(t, llmTestConfig{
+		enabled:      true,
+		maxPromptRunes: 5,
+	})
+
+	long := `{"message":"123456"}`
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/llm/ask", bytes.NewBufferString(long))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestPOSTLLMAsk_TeamAdminAllowed(t *testing.T) {
+	teamID := int64(1)
+	router, token := newLLMTestRouterWithTeamAdminToken(t, llmTestConfig{
+		enabled: true,
+		answer:  "Team admin answer.",
+	}, teamID)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/llm/ask", bytes.NewBufferString(`{"message":"Who leads?"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestPOSTLLMAsk_FakeClientReturnsAnswer(t *testing.T) {
 	router, token := newLLMTestRouterWithToken(t, llmTestConfig{
 		enabled:  true,
@@ -101,9 +137,10 @@ func TestPOSTLLMAsk_FakeClientReturnsAnswer(t *testing.T) {
 }
 
 type llmTestConfig struct {
-	enabled  bool
-	provider string
-	answer   string
+	enabled        bool
+	provider       string
+	answer         string
+	maxPromptRunes int
 }
 
 func newLLMTestRouter(t *testing.T, cfg llmTestConfig) http.Handler {
@@ -123,24 +160,40 @@ func newLLMTestRouterWithToken(t *testing.T, cfg llmTestConfig) (http.Handler, s
 	return router, token
 }
 
+func newLLMTestRouterWithTeamAdminToken(t *testing.T, cfg llmTestConfig, teamID int64) (http.Handler, string) {
+	t.Helper()
+	router := newLLMTestRouter(t, cfg)
+	token := loginToken(t, router, "arsenal.admin@league.local", "user1234")
+	return router, token
+}
+
 func buildLLMTestHandlers(t *testing.T, cfg llmTestConfig) (handler.Handlers, service.AuthService) {
 	t.Helper()
 	hash := mustAuthzBcryptHash(t, "user1234")
 	now := time.Now()
+	teamID := int64(1)
 	repo := &authzUserRepo{
 		byEmail: map[string]domain.User{
 			"superadmin@league.local": {
 				ID: 1, Email: "superadmin@league.local", PasswordHash: hash,
 				Role: domain.RoleSuperAdmin, CreatedAt: now, UpdatedAt: now,
 			},
+			"arsenal.admin@league.local": {
+				ID: 2, Email: "arsenal.admin@league.local", PasswordHash: hash,
+				Role: domain.RoleTeamAdmin, TeamID: &teamID, CreatedAt: now, UpdatedAt: now,
+			},
 		},
 	}
 	authSvc := service.NewAuthService(repo, "llm-test-secret", 60)
 
+	maxPrompt := 500
+	if cfg.maxPromptRunes > 0 {
+		maxPrompt = cfg.maxPromptRunes
+	}
 	llmCfg := config.LLMConfig{
 		Enabled:        cfg.enabled,
 		Provider:       "gemini",
-		MaxPromptChars: 500,
+		MaxPromptChars: maxPrompt,
 	}
 	if cfg.provider != "" {
 		llmCfg.Provider = cfg.provider

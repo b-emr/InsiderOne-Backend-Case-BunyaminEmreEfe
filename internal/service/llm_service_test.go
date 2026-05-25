@@ -70,6 +70,14 @@ func TestLLMService_Ask_Success(t *testing.T) {
 	}
 }
 
+func TestLLMService_Ask_ProviderFailed(t *testing.T) {
+	svc := newTestLLMService(t, &fakeLLMClient{err: llm.ErrProviderHTTP})
+	_, err := svc.Ask(context.Background(), "hello")
+	if !errors.Is(err, ErrLLMProviderFailed) {
+		t.Fatalf("err = %v, want ErrLLMProviderFailed", err)
+	}
+}
+
 func TestLLMService_Ask_ProviderTimeout(t *testing.T) {
 	svc := newTestLLMService(t, &fakeLLMClient{err: llm.ErrTimeout})
 	_, err := svc.Ask(context.Background(), "hello")

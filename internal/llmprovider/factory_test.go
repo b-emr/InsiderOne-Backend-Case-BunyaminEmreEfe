@@ -30,6 +30,9 @@ func TestNewClient_WhenEnabled_ReturnsGeminiClient(t *testing.T) {
 	if client == nil {
 		t.Fatal("expected non-nil client")
 	}
+	if _, ok := client.(llm.DisabledClient); ok {
+		t.Fatal("expected Gemini client, got DisabledClient")
+	}
 }
 
 func TestNewClient_UnsupportedProvider(t *testing.T) {

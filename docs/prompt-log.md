@@ -2092,3 +2092,30 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - After `LLM_ENABLED=true`, verify startup log shows `llm=enabled provider=gemini ...` without the API key value.
+
+---
+
+## Prompt 71 — Finalize Ask LLM tests and documentation
+
+**User prompt:**
+> Finalize tests and docs for Gemini Ask LLM: config, disabled client, context, prompt, Gemini httptest, POST /api/v1/llm/ask auth/validation; go test ./...; README overview/security/setup; update llm-roadmap to match implementation; prompt-log.
+
+**Cursor output summary:**
+- Added `internal/http/handler/llm_test.go` (handler unit tests: 503/400/502/504/200).
+- Added `internal/http/response/llm_test.go`; extended `internal/http/v1/llm_test.go` (message too long, team_admin allowed).
+- Extended `internal/service/llm_service_test.go` (provider failed mapping); tightened `llmprovider` factory test.
+- Rewrote `docs/llm-roadmap.md` as **implemented** status (API shape, packages, env vars, test matrix).
+- README LLM section: overview, auth requirement, security table, test coverage table, existing enable/local/Helm guides retained.
+
+**Files changed:**
+- `internal/http/handler/llm_test.go`
+- `internal/http/response/llm_test.go`
+- `internal/http/v1/llm_test.go`
+- `internal/service/llm_service_test.go`
+- `internal/llmprovider/factory_test.go`
+- `README.md`
+- `docs/llm-roadmap.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Run `go test ./...` before release; optional Postman entry for `POST /api/v1/llm/ask` still open.
