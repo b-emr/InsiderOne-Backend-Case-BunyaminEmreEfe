@@ -33,6 +33,8 @@ services:
     environment:
       # Overrides host-local DATABASE_URL from .env (localhost:5433) for in-network postgres.
       DATABASE_URL: postgres://league:league@postgres:5432/league?sslmode=disable
+      # LLM_* defaults come from .env (see .env.example); keep LLM_ENABLED=false unless configured.
+      LLM_ENABLED: ${LLM_ENABLED:-false}
     depends_on:
       postgres:
         condition: service_healthy

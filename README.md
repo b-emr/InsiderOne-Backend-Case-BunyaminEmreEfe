@@ -601,18 +601,15 @@ After a successful reset, the UI shows **Week 0 of 6**, “No matches played yet
 
 Static assets live in `web/static/` (`index.html`, `styles.css`, `app.js`). See [docs/ui-roadmap.md](docs/ui-roadmap.md) for UI design notes and acceptance criteria.
 
-## LLM feature (planned)
+## LLM feature (in progress)
 
-An **Ask LLM** feature is planned using the **Gemini API**, integrated into the **existing Go backend** (no separate LLM container). Design details: [docs/llm-roadmap.md](docs/llm-roadmap.md).
+**Ask LLM** uses the **Gemini API** inside the existing Go backend (no separate container). Design: [docs/llm-roadmap.md](docs/llm-roadmap.md). **Implemented so far:** config + provider-agnostic `internal/llm.Client` (`DisabledClient` when off). HTTP endpoint and UI are not wired yet.
 
-| Topic | Planned behavior |
-|-------|------------------|
-| **API** | `POST /api/v1/llm/ask` — JWT required; any authenticated role (`team_admin` or `super_admin`) |
-| **Architecture** | Provider-agnostic `LLMProvider` interface; Gemini as first implementation |
-| **Context** | Server-built snapshot: week, standings, matches (played + remaining), team ratings, predictions only if week ≥ 4, plus user prompt |
-| **Safety** | `GEMINI_API_KEY` backend-only; `LLM_ENABLED=false` by default; prompt length limit and request timeout |
-
-Not implemented yet — roadmap only.
+| Topic | Behavior |
+|-------|----------|
+| **API (planned)** | `POST /api/v1/llm/ask` — JWT required |
+| **Client** | `internal/llm` — `Client`, `Request`, `Response`; `NewClient(cfg.LLM)` |
+| **Safety** | `LLM_API_KEY` backend-only, never logged; `LLM_ENABLED=false` by default |
 
 ## API endpoints (v1)
 
@@ -863,6 +860,14 @@ Startup loads env vars in [`internal/config`](internal/config/config.go). Missin
 | `JWT_EXPIRES_IN_MINUTES` | No | `60` | Access token lifetime |
 | `SIMULATION_SEED` | No | `42` | Fixture/simulation seed |
 | `VERSION` / `COMMIT` / `BUILD_TIME` | No | `dev` / `unknown` / `unknown` | `GET /version` metadata |
+| `LLM_ENABLED` | No | `false` | Master switch for Ask LLM |
+| `LLM_PROVIDER` | No | `gemini` | Provider id (only `gemini` reserved for now) |
+| `LLM_MODEL` | No | `gemini-2.5-flash` | Model name passed to provider (future) |
+| `LLM_API_KEY` | Yes when `LLM_ENABLED=true` | (empty) | Gemini API key — **never** commit or log |
+| `LLM_TIMEOUT_SECONDS` | No | `20` | Outbound LLM HTTP timeout (future provider call) |
+| `LLM_MAX_PROMPT_CHARS` | No | `1000` | Max user prompt length (future handler) |
+
+When `LLM_ENABLED=true` and `LLM_API_KEY` is missing, the process **fails at startup** with a clear error. Startup logs show `llm=disabled` or `llm=enabled provider=...` — never the API key.
 
 `LOG_LEVEL` is used by the Helm chart only; the Go API does not read it.
 

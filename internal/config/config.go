@@ -25,6 +25,7 @@ type Config struct {
 	AppEnv              string
 	JWTSecret           string
 	JWTExpiresInMinutes int
+	LLM                 LLMConfig
 }
 
 // Load reads configuration from environment variables with sensible defaults.
@@ -44,6 +45,11 @@ func Load() (Config, error) {
 
 	httpAddr := loadHTTPAddr()
 
+	llm, err := loadLLM()
+	if err != nil {
+		return Config{}, err
+	}
+
 	cfg := Config{
 		HTTPAddr:            httpAddr,
 		DatabaseURL:         databaseURL,
@@ -54,6 +60,7 @@ func Load() (Config, error) {
 		AppEnv:              appEnv,
 		JWTSecret:           jwtSecret,
 		JWTExpiresInMinutes: int(envInt64OrWarn("JWT_EXPIRES_IN_MINUTES", 60)),
+		LLM:                 llm,
 	}
 	return cfg, nil
 }
@@ -144,5 +151,5 @@ func (c Config) Addr() string {
 
 // String summarizes non-secret config for logs.
 func (c Config) String() string {
-	return fmt.Sprintf("env=%s http=%s", c.AppEnv, c.HTTPAddr)
+	return fmt.Sprintf("env=%s http=%s llm=%s", c.AppEnv, c.HTTPAddr, c.LLM.LogSummary())
 }

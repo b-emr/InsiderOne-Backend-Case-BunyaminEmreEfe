@@ -11,6 +11,7 @@ import (
 
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/config"
 	httpapi "github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/http"
+	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/llm"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/http/handler"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/http/ops"
 	"github.com/b-emr/InsiderOne-Backend-Case-BunyaminEmreEfe/internal/repository/postgres"
@@ -48,6 +49,12 @@ func main() {
 	leagueUISvc := service.NewLeagueUIComposer(leagueSvc, matchSvc, predictionSvc)
 	teamSvc := service.NewTeamService(teamRepo, leagueSvc, matchSvc)
 	authSvc := service.NewAuthService(userRepo, cfg.JWTSecret, cfg.JWTExpiresInMinutes)
+
+	llmClient, err := llm.NewClient(cfg.LLM)
+	if err != nil {
+		log.Fatalf("llm: %v", err)
+	}
+	_ = llmClient // wired for upcoming POST /api/v1/llm/ask handler
 
 	h := handler.NewHandlers(authSvc, leagueSvc, matchSvc, predictionSvc, leagueUISvc, teamSvc)
 	router := httpapi.NewRouter(h, httpapi.RouterOptions{

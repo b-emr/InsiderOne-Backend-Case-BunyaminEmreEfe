@@ -43,6 +43,11 @@ config:
   httpAddr: ":8080"
   simulationSeed: "42"
   jwtExpiresInMinutes: "60"
+  llmEnabled: "false"
+  llmProvider: gemini
+  llmModel: gemini-2.5-flash
+  llmTimeoutSeconds: "20"
+  llmMaxPromptChars: "1000"
   version: ""
 
 secret:
@@ -50,6 +55,8 @@ secret:
   databaseUrl: postgres://league:REPLACE_ME@postgres:5432/league?sslmode=disable
   # Placeholder only — override at install time; never commit real production secrets.
   jwtSecret: local-dev-only-jwt-secret-not-for-production
+  # Optional — set when config.llmEnabled=true (never commit real keys)
+  llmApiKey: ""
 
 containerPort: 8080
 

@@ -11,6 +11,11 @@ data:
   HTTP_ADDR: {{ .Values.config.httpAddr | quote }}
   SIMULATION_SEED: {{ .Values.config.simulationSeed | quote }}
   JWT_EXPIRES_IN_MINUTES: {{ required "config.jwtExpiresInMinutes is required" .Values.config.jwtExpiresInMinutes | quote }}
+  LLM_ENABLED: {{ .Values.config.llmEnabled | quote }}
+  LLM_PROVIDER: {{ .Values.config.llmProvider | quote }}
+  LLM_MODEL: {{ .Values.config.llmModel | quote }}
+  LLM_TIMEOUT_SECONDS: {{ .Values.config.llmTimeoutSeconds | quote }}
+  LLM_MAX_PROMPT_CHARS: {{ .Values.config.llmMaxPromptChars | quote }}
   {{- if .Values.config.version }}
   VERSION: {{ .Values.config.version | quote }}
   {{- end }}

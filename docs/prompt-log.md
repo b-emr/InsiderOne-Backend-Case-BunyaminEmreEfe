@@ -1837,3 +1837,29 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Implement Phase 1 backend before UI; keep `LLM_ENABLED=false` until Gemini key is configured in deployment secrets.
+
+---
+
+## Prompt 60 — LLM config and provider interfaces
+
+**User prompt:**
+> Add LLM config (LLM_ENABLED, PROVIDER, MODEL, API_KEY, TIMEOUT, MAX_PROMPT_CHARS), internal/llm Client/Request/Response, DisabledClient, no Gemini HTTP yet, tests, .env/compose/helm, README, prompt-log.
+
+**Cursor output summary:**
+- Added `config.LLMConfig` and `loadLLM()` — startup error if enabled without `LLM_API_KEY`; defaults per spec; `LogSummary()` omits API key.
+- Added `internal/llm`: `Client`, `Request`, `Response`, `DisabledClient`, `PendingProviderClient`, `NewClient` factory.
+- Wired `llm.NewClient` in `cmd/api/main.go` (unused until handler).
+- Updated `.env.example`, `docker-compose.yml` (`LLM_ENABLED` default), Helm ConfigMap/Secret/values.
+- Config and LLM package tests; README LLM env table.
+
+**Files changed:**
+- `internal/config/config.go`, `llm.go`, `config_test.go`
+- `internal/llm/` (types, client, errors, disabled, factory, tests)
+- `cmd/api/main.go`
+- `.env.example`, `docker-compose.yml`
+- `charts/league-api/values.yaml`, `templates/configmap.yaml`, `templates/secret.yaml`
+- `README.md`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Enabling `LLM_ENABLED=true` starts the API but `Complete` returns `ErrProviderNotImplemented` until Gemini adapter lands.
