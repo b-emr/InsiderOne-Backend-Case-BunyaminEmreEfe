@@ -1886,3 +1886,25 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Wire `NewLeagueContextBuilderFromServices` in `LLMService` when implementing `POST /api/v1/llm/ask`.
+
+---
+
+## Prompt 62 — PromptBuilder for Gemini
+
+**User prompt:**
+> Add PromptBuilder: system instructions (analyst rules, week 4 predictions note, no inventing stats), structured league JSON, separate user message, size limits, tests, prompt-log. No Gemini, no UI.
+
+**Cursor output summary:**
+- Added `PromptBuilder` / `BuiltPrompt` with `SystemInstruction`, `LeagueContextJSON`, `UserMessage` kept separate.
+- System text covers grounded answers, estimate disclaimer, week 4 prediction rule, concise answers, insufficient data.
+- `UserPromptBlock()` labels context vs question; user message truncated to `MaxPromptChars` via `NewPromptBuilder`.
+- Context JSON compact; trims oldest played/remaining matches if over 48KB budget.
+- Tests: context, question, system rules, no sensitive substrings, empty user error.
+
+**Files changed:**
+- `internal/llm/prompt_builder.go`
+- `internal/llm/prompt_builder_test.go`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Gemini adapter should send `SystemInstruction` as system role and `UserPromptBlock()` as user content.
