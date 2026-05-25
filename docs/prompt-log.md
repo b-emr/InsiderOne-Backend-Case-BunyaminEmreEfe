@@ -1863,3 +1863,26 @@ Copy the block below for each new entry:
 
 **Manual follow-up notes:**
 - Enabling `LLM_ENABLED=true` starts the API but `Complete` returns `ErrProviderNotImplemented` until Gemini adapter lands.
+
+---
+
+## Prompt 61 — LeagueContextBuilder for LLM
+
+**User prompt:**
+> Implement LeagueContextBuilder: structured JSON context (week, standings, teams, matches played/remaining, predictions when week>=4). Reuse services/repos, no handler DB access, no duplicated prediction logic, tests, prompt-log. No Gemini, no UI.
+
+**Cursor output summary:**
+- Added `LeagueContext` DTOs (`TeamEntry`, `MatchEntry`, `StandingEntry`, `PredictionEntry`) with JSON tags — no auth/secrets.
+- Added `LeagueContextBuilder` + `LeagueContextSource`; `NewLeagueContextBuilderFromServices` wires `LeagueService`, `MatchService`, `PredictionService`, `TeamRepository`.
+- Reuses `domain.PredictionsAvailable` and `PredictionService.Championship` (same rules as UI aggregate).
+- Splits all matches into played vs scheduled remaining fixtures; current week matches via `ListByWeek`.
+- Tests: teams/strength, remaining fixtures, predictions week 4+, no predictions before week 4, JSON sensitive-field scan.
+
+**Files changed:**
+- `internal/llm/league_context.go`
+- `internal/llm/league_context_builder.go`
+- `internal/llm/league_context_test.go`
+- `docs/prompt-log.md`
+
+**Manual follow-up notes:**
+- Wire `NewLeagueContextBuilderFromServices` in `LLMService` when implementing `POST /api/v1/llm/ask`.
